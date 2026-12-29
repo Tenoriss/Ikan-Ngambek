@@ -50,6 +50,7 @@ export class PondScene {
   private readonly bobberGfx = new Graphics();
   private readonly fx = new Graphics();
   private readonly catchGfx = new Graphics();
+  private readonly hookedGfx = new Graphics();
   private readonly backdrop = new Graphics();
 
   private time = 0;
@@ -62,7 +63,16 @@ export class PondScene {
   private landingQuality = 'good';
   private landingTimer = 0;
   /** Bobber in screen coordinates. `active` = bobber is in use (flying, waiting, biting or reeling). */
-  private bobber = { x: 0, y: 0, tx: 0, ty: 0, flight: 1, active: false, sink: 0, jitter: 0 };
+  private bobber = { x: 0, y: 0, tx: 0, ty: 0, flight: 1, active: false, sink: 0, jitter: 0, dur: 0.8, arc: 90 };
+  /** Hooked fish position while fighting (screen coords); null when no fish is on the line. */
+  private hookedPos: { x: number; y: number } | null = null;
+  /** 0–1, how strongly the fish is running away right now (eased to avoid snapping). */
+  private runLevel = 0;
+  /** Direction from rod to bobber, used for the fish's runs and escape swim. */
+  private fightDir = { x: 1, y: 0 };
+  /** Seconds since the fish left (escaped or line broke); -1 when not leaving. */
+  private departAge = -1;
+  private departSpeed = 0;
   private phase: FishingPhase = 'idle';
   private frameListener: ((dt: number) => void) | undefined;
 
@@ -95,7 +105,7 @@ export class PondScene {
       this.swimmerGfx.push(g);
       this.swimmers.addChild(g);
     }
-    stage.addChild(this.backdrop, this.waterStatic, this.water, this.swimmers, this.dock, this.line, this.bobberGfx, this.character, this.fx, this.catchGfx);
+    stage.addChild(this.backdrop, this.waterStatic, this.water, this.swimmers, this.hookedGfx, this.dock, this.line, this.bobberGfx, this.character, this.fx, this.catchGfx);
 
     app.ticker.add((ticker) => this.frame(ticker.deltaMS / 1000));
     this.relayout();
@@ -132,6 +142,8 @@ export class PondScene {
       }
       case 'hooked':
         this.splash(this.bobber.x, this.bobber.y, 26, 0xffffff);
+        this.departAge = -1;
+        this.runLevel = 0;
         break;
       case 'caught': {
         const species = FISH_SPECIES.find((f) => f.id === e.result.speciesId);
@@ -153,6 +165,16 @@ export class PondScene {
       case 'failed': {
         const b = this.bobber;
         this.ripples.push({ x: b.x, y: b.y, age: 0, life: 0.8, maxR: 40, color: 0xbbbbbb });
+        if (e.reason === 'line_broken' && this.hookedPos) {
+          // Senar putus: percikan di pelampung, ikan kabur cepat ke bawah.
+          this.splash(this.hookedPos.x, this.hookedPos.y, 14, 0xffffff);
+          this.departAge = 0;
+          this.departSpeed = 90;
+        } else if (e.reason === 'escaped' && this.hookedPos) {
+          // Ikan lepas: berenang menjauh dari joran lalu pudar.
+          this.departAge = 0;
+          this.departSpeed = 160;
+        }
         break;
       }
       default:
@@ -238,6 +260,7 @@ export class PondScene {
     this.drawDockDynamic();
     this.drawCharacterFrame(machine);
     this.updateBobber(machine, dt);
+    this.updateHooked(machine, dt);
     this.drawLine(machine);
     this.drawFx(dt);
     this.drawCatch(dt);
@@ -385,27 +408,31 @@ export class PondScene {
       return;
     } else if (!b.active) {
       // Entering the water: start the cast flight.
-      const landing = machine && machine.landing !== 'bank' ? this.landingPoint(machine.castPower) : this.landingPoint(0.5);
+      const power = machine && machine.landing !== 'bank' ? machine.castPower : 0.5;
+      const landing = this.landingPoint(power);
       b.active = true;
       b.tx = landing.x;
       b.ty = landing.y;
       b.flight = 0;
+      // Lemparan lebih kuat: terbang lebih lama dan lengkungnya lebih tinggi.
+      b.dur = 0.7 + 0.5 * power;
+      b.arc = 60 + 60 * power;
     }
 
     if (b.flight < 1) {
-      b.flight = Math.min(1, b.flight + dt / 0.5);
+      b.flight = Math.min(1, b.flight + dt / b.dur);
       const t = b.flight;
       const s = this.scale();
-      b.x = lerp(tip.x, b.tx, t);
-      b.y = lerp(tip.y, b.ty, t) - Math.sin(t * Math.PI) * 90 * s;
+      // Ease-out: pelampung melesat cepat lalu melambat saat mendarat.
+      const e = 1 - (1 - t) * (1 - t);
+      b.x = lerp(tip.x, b.tx, e);
+      b.y = lerp(tip.y, b.ty, e) - Math.sin(t * Math.PI) * b.arc * s;
       if (b.flight >= 1) this.splash(b.tx, b.ty, 16, 0xffffff);
     } else if (phase === 'reeling' && machine) {
-      // The fish pulls the bobber side to side; progress pulls it toward the rod.
+      // Pelampung tetap di titik tambat; gerakan ikan ada di updateHooked.
       const s = this.scale();
-      const pull = machine.progress / 100;
-      const side = Math.sin(this.time * 5) * (machine.tension / 100) * 10 * s;
-      b.x = lerp(b.tx, tip.x, pull * 0.25) + side;
-      b.y = lerp(b.ty, tip.y, pull * 0.25);
+      b.x = b.tx + Math.sin(this.time * 5) * (machine.tension / 100) * 4 * s;
+      b.y = b.ty;
     } else {
       b.x = b.tx;
       b.y = b.ty;
@@ -426,6 +453,53 @@ export class PondScene {
     }
   }
 
+  /** The fish under the surface: swims around the bobber, runs away on bursts, reels in with progress. */
+  private updateHooked(machine: FishingMachine | null, dt: number): void {
+    const g = this.hookedGfx;
+    g.clear();
+    const s = this.scale();
+    const tip = this.rodTipScreen();
+    const b = this.bobber;
+    if (this.phase === 'reeling' && machine?.hooked) {
+      const dx = b.tx - tip.x;
+      const dy = b.ty - tip.y;
+      const len = Math.hypot(dx, dy) || 1;
+      this.fightDir = { x: dx / len, y: dy / len };
+      const run = machine.burstRemaining > 0 ? 1 : 0;
+      this.runLevel += (run - this.runLevel) * Math.min(1, dt * 8);
+      const reeled = clamp(machine.progress / 100, 0, 1);
+      const along = (this.runLevel * 70 - reeled * 35 + Math.sin(this.time * 2.3) * 8) * s;
+      const side = Math.sin(this.time * 1.7 + 1) * 14 * s;
+      const { x: ux, y: uy } = this.fightDir;
+      this.hookedPos = { x: b.tx + ux * along - uy * side, y: b.ty + uy * along + ux * side };
+      this.drawFishSprite(g, this.hookedPos, ux, machine.hooked, 0.7 + this.runLevel * 0.2, this.time * (8 + this.runLevel * 14), s);
+      return;
+    }
+    if (this.departAge >= 0 && this.hookedPos) {
+      this.departAge += dt;
+      const t = this.departAge / 1.2;
+      if (t >= 1) {
+        this.departAge = -1;
+        this.hookedPos = null;
+        return;
+      }
+      const { x: ux, y: uy } = this.fightDir;
+      const pos = { x: this.hookedPos.x + ux * this.departAge * this.departSpeed * s, y: this.hookedPos.y + uy * this.departAge * this.departSpeed * s };
+      const species = machine?.hooked ?? null;
+      if (species) this.drawFishSprite(g, pos, ux, species, 0.7 * (1 - t), this.time * 14, s);
+      return;
+    }
+    this.hookedPos = null;
+  }
+
+  private drawFishSprite(g: Graphics, pos: { x: number; y: number }, facingX: number, species: { bodyColor: number; finColor: number } | null, alpha: number, tailPhase: number, s: number): void {
+    const body = species?.bodyColor ?? 0xffffff;
+    const fin = species?.finColor ?? 0xffffff;
+    g.position.set(pos.x, pos.y);
+    g.scale.set((facingX >= 0 ? 1 : -1) * 0.9 * s, 0.9 * s);
+    drawFish(g, { body, fin, tailPhase, alpha });
+  }
+
   private drawLine(machine: FishingMachine | null): void {
     const g = this.line;
     g.clear();
@@ -433,12 +507,16 @@ export class PondScene {
     const s = this.scale();
     const tip = this.rodTipScreen();
     const b = this.bobber;
-    const bx = b.x + b.jitter;
-    const by = b.y + b.sink;
-    const tension = machine?.tension ?? 0;
-    const color = this.phase === 'reeling' && tension > 70 ? 0xff5252 : 0xffffff;
-    const sag = 14 * s;
-    g.moveTo(tip.x, tip.y).quadraticCurveTo((tip.x + bx) / 2, Math.max(tip.y, by) + sag * 0.2, bx, by).stroke({ width: 1.2, color, alpha: 0.9 });
+    const reeling = this.phase === 'reeling' && !!this.hookedPos;
+    const end = reeling && this.hookedPos ? this.hookedPos : { x: b.x + b.jitter, y: b.y + b.sink };
+    // Rasio tegangan terhadap batas senar: makin tegang, garis makin lurus dan warnanya berubah.
+    const tolerance = machine?.context.rod.tensionTolerance ?? 70;
+    const ratio = reeling && machine ? clamp(machine.tension / tolerance, 0, 1.2) : 0;
+    const color = ratio >= 0.95 ? 0xff5252 : ratio >= 0.8 ? 0xffa94d : ratio >= 0.5 ? 0xfff1a8 : 0xffffff;
+    const sag = (reeling ? lerp(28, 2, clamp(ratio, 0, 1)) : 14) * s;
+    const mx = (tip.x + end.x) / 2;
+    const my = (tip.y + end.y) / 2 + sag;
+    g.moveTo(tip.x, tip.y).quadraticCurveTo(mx, my, end.x, end.y).stroke({ width: reeling && ratio > 0.8 ? 1.8 : 1.2, color, alpha: 0.9 });
   }
 
   private splash(x: number, y: number, n: number, color: number): void {
