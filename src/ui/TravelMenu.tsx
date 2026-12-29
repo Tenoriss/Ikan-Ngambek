@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { Modal } from './Modal';
 import { LOCATIONS, LOCATION_ORDER } from '../game/config/locations';
 import { isLocationAvailable } from '../game/config/runtimeOverrides';
@@ -8,6 +8,15 @@ import type { LocationId } from '../game/types';
 import { LocationPreview } from './LocationPreview';
 import { RarityBadge } from './RarityBadge';
 import { Mascot } from './Mascot';
+
+/*
+ * Layout kritis dipasang inline agar daftar lokasi tidak bergantung pada urutan cascade stylesheet
+ * (sebelumnya daftar tampil sebagai bullet bertumpuk di beberapa browser).
+ */
+const LIST_RESET: CSSProperties = { listStyle: 'none', padding: 0, margin: 0 };
+const CARDS_GRID: CSSProperties = { ...LIST_RESET, display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 };
+const CARD_BUTTON: CSSProperties = { width: '100%', display: 'grid', gap: 4, padding: 6, textAlign: 'left', background: '#fff', border: '2px solid var(--ink)', borderRadius: 14, boxShadow: '0 3px 0 var(--ink)', color: 'inherit', font: 'inherit' };
+const FISH_LIST: CSSProperties = { ...LIST_RESET, display: 'grid', gap: 4, fontSize: 14 };
 
 /**
  * Ojek Pancing trip menu. Lists all six locations with preview, traits, fish, rarity, facilities
@@ -29,7 +38,7 @@ export function TravelMenu({ current, onOrder, onClose }: { current: LocationId;
       </div>
 
       <div className="travel-layout">
-        <ul className="location-cards" aria-label="Daftar lokasi">
+        <ul className="location-cards" style={CARDS_GRID} aria-label="Daftar lokasi">
           {LOCATION_ORDER.map((id) => {
             const l = LOCATIONS[id];
             const isOpen = open(id);
@@ -38,6 +47,7 @@ export function TravelMenu({ current, onOrder, onClose }: { current: LocationId;
                 <button
                   type="button"
                   className={`loc-card ${selected === id ? 'on' : ''} ${isOpen ? '' : 'locked'}`}
+                  style={{ ...CARD_BUTTON, background: isOpen ? '#fff' : '#eef1f3', outline: selected === id ? '3px solid var(--gold)' : undefined }}
                   onClick={() => setSelected(id)}
                   aria-pressed={selected === id}
                 >
@@ -89,7 +99,7 @@ export function TravelMenu({ current, onOrder, onClose }: { current: LocationId;
               <span key={x.r} className="mix-chip"><RarityBadge rarity={x.r} /> {x.n}</span>
             ))}
           </div>
-          <ul className="loc-fish">
+          <ul className="loc-fish" style={FISH_LIST}>
             {fish.map((f) => (
               <li key={f.id}>
                 <strong>{f.name}</strong> <RarityBadge rarity={f.rarity} />
