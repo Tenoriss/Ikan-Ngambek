@@ -5,6 +5,7 @@ import { drawMotorbike } from './drawMotorbike';
 import { drawMoon, drawStars, seeded as seededRng, starField, type Star } from './nightSky';
 import { WaterDisplacement, prefersReducedMotion } from './waterDisplacement';
 import { Roughness } from './roughness';
+import { configureHalo, scatterPalette, scatterTint } from './subsurface';
 
 /**
  * Home hub scene. Side-on 2.5D village: the player's house, a shop stall, and the Ojek Pancing post.
@@ -40,6 +41,8 @@ export class HomeScene {
   private readonly staticGfx = new Graphics();
   private readonly labels = new Container();
   private readonly player = new Container();
+  private readonly playerHalo = new Graphics();
+  private readonly playerHaloRod = new Graphics();
   private readonly playerBody = new Graphics();
   private readonly playerRod = new Graphics();
   private readonly npcShop = new Container();
@@ -104,7 +107,8 @@ export class HomeScene {
     app.canvas.style.touchAction = 'none';
 
     this.buildWorld();
-    this.player.addChild(this.playerBody, this.playerRod);
+    configureHalo(this.playerHalo, 0.3);
+    this.player.addChild(this.playerHalo, this.playerBody, this.playerRod);
     this.npcShop.addChild(this.npcShopBody, this.npcShopRod);
     this.npcOjek.addChild(this.npcOjekBody, this.npcOjekRod);
     this.world.addChild(this.staticGfx, this.labels, this.motor, this.npcShop, this.npcOjek, this.dyn, this.player);
@@ -333,15 +337,20 @@ export class HomeScene {
     // Player
     this.player.position.set(this.pos.x, this.pos.y);
     this.player.scale.set(0.85 * this.facing, 0.85);
-    drawCharacter(this.playerBody, this.playerRod, {
-      pose: this.moving ? 'walk' : 'idle',
+    const playerState = {
+      pose: this.moving ? ('walk' as const) : ('idle' as const),
       time: this.time,
       walkPhase: this.walkPhase,
       rodTipX: 58,
       rodTipY: -92,
       showRod: false,
       palette: PLAYER_PALETTE,
-    });
+    };
+    drawCharacter(this.playerBody, this.playerRod, playerState);
+    // Halo tipis di belakang karakter (subsurface scattering murah).
+    this.playerHalo.clear();
+    this.playerHalo.scale.set(1.06);
+    drawCharacter(this.playerHalo, this.playerHaloRod, { ...playerState, palette: scatterPalette(PLAYER_PALETTE, scatterTint(this.night)) });
 
     // Shopkeeper stands behind/in front of the counter
     this.npcShop.position.set(1000, 528);

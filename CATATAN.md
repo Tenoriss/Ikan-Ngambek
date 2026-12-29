@@ -33,6 +33,7 @@ Tidur dan langit malam (revisi lanjutan):
 - Hasil (stamina dan waktu) ditulis ke state hanya saat bangun (`finishSleep`). Logika murni di `src/game/state/sleep.ts` (+ `sleep.test.ts`).
 - Reload di tengah tidur membatalkan tidur tanpa menambah stamina. Ini sengaja: tidak ada celah pemulihan.
 - Displacement air empang: `src/game/render/waterDisplacement.ts`. Peta offset procedural (value noise periodik 512 px, tanpa aset), digeser pelan tiap frame, dengan `DisplacementFilter` PixiJS 8 pada lapisan garis air (`PondScene.water`). Kekuatan 9 dengan ayunan kecil. Dimatikan jika pengguna memilih reduced motion. Air dan ikan di empang tetap kuat; UI React tidak terdistorsi.
+- Subsurface scattering (pendekatan 2D murah): `src/game/render/subsurface.ts`. Ikan (swimmer dan ikan yang dilawan) dan karakter digambar ulang sedikit lebih besar (1,06–1,12x) di belakang sprite asli, dengan warna dicampur ke warna cahaya dan blend additive, alpha 0,3–0,35. Yang terlihat hanya tepi hangat (siang) atau dingin (malam), seperti cahaya yang menembus sirip dan tepi tubuh. Tanpa blur, jadi biayanya kecil: satu gambar ulang per ikan dan karakter.
 - Efek roughness: grain statis 128 px (`src/game/render/roughness.ts`) di atas scene rumah dan empang, alpha 0,045. Murah: tekstur dibuat sekali, tanpa filter dan tanpa perhitungan per frame. Dipilih agar tetap ringan.
 - Distorsi seluruh scene: rumah (kekuatan 3) dan empang (kekuatan 3) memakai filter displacement di `app.stage`, lembut seperti fatamorgana panas. Sprite peta ikut scene.
 - Langit malam: bulan purnama dan bintang berkedip di rumah dan empang (`src/game/render/nightSky.ts`). Matahari diganti bulan, awan memudar. Senter perahu tetap ada.
@@ -86,6 +87,7 @@ Admin Mode (sesi ini, belum di-commit pada saat catatan ini ditulis):
 - Ikan malam "Unknown" hanya diverifikasi di tampilan panel tarik, belum pada saat gigitan nyata.
 - Stamina di HUD bisa tampak tidak berubah selama beberapa detik pertama karena sinkronisasi 0,5 detik.
 - Dua filter displacement layar penuh di empang bertentangan dengan tujuan ringan. Jika performa di HP buruk, filter scene empang (`sceneWarp`) dimatikan lebih dulu.
+- Subsurface scattering hanya untuk ikan yang berenang, ikan yang dilawan, dan karakter. Ikan yang sudah ditangkap (kartu) belum memakai halo.
 - Displacement diuji secara visual (screenshot) di rumah dan empang. Belum diuji di perangkat sentuh. Dua filter layar penuh di empang (air dan scene) bisa berat di HP lama.
 - Tidur masih berupa menu dari pintu rumah (bukan interior rumah yang bisa dijelajahi). Interior adalah pekerjaan berikutnya.
 - Lima lokasi lain belum bisa dikunjungi (`available: false`). Admin dapat teleport untuk debugging (lewat `/api/dev/teleport`).

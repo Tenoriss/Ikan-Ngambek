@@ -9,6 +9,8 @@ import { drawCharacter, type CharacterPose } from './drawCharacter';
 import { drawMoon, drawStars, starField, type Star } from './nightSky';
 import { WaterDisplacement, prefersReducedMotion } from './waterDisplacement';
 import { Roughness } from './roughness';
+import { configureHalo, mixTowards, scatterPalette, scatterTint } from './subsurface';
+import { PLAYER_PALETTE } from './drawCharacter';
 import { themeFor, type LocationTheme } from './themes';
 
 /**
@@ -62,6 +64,11 @@ export class PondScene {
   private readonly fx = new Graphics();
   private readonly catchGfx = new Graphics();
   private readonly hookedGfx = new Graphics();
+  /** Subsurface scattering: halo tipis di belakang ikan dan karakter. */
+  private readonly hookedHalo = new Graphics();
+  private readonly swimmerHalos: Graphics[] = [];
+  private readonly bodyHalo = new Graphics();
+  private readonly haloRod = new Graphics();
   private readonly nightGfx = new Graphics();
   private readonly starGfx = new Graphics();
   private readonly starList: Star[] = starField(70, 0.4, 31);
@@ -115,11 +122,16 @@ export class PondScene {
     app.canvas.style.touchAction = 'none';
 
     const stage = app.stage;
-    this.character.addChild(this.body, this.rod);
+    configureHalo(this.bodyHalo, 0.3);
+    configureHalo(this.hookedHalo, 0.35);
+    this.character.addChild(this.bodyHalo, this.body, this.rod);
     for (let i = 0; i < this.theme.swimmers.length; i++) {
       const g = new Graphics();
+      const halo = new Graphics();
+      configureHalo(halo, 0.35);
+      this.swimmerHalos.push(halo);
       this.swimmerGfx.push(g);
-      this.swimmers.addChild(g);
+      this.swimmers.addChild(halo, g);
     }
     this.waterDistort.attach(stage);
     this.sceneWarp.attach(stage);
@@ -128,7 +140,7 @@ export class PondScene {
     stage.filters = reduced ? [] : [this.sceneWarp.filter];
     this.waterDistort.setEnabled(!reduced);
     this.sceneWarp.setEnabled(!reduced);
-    stage.addChild(this.backdrop, this.starGfx, this.waterStatic, this.water, this.swimmers, this.hookedGfx, this.dock, this.line, this.bobberGfx, this.character, this.nightGfx, this.lightGfx, this.fx, this.catchGfx);
+    stage.addChild(this.backdrop, this.starGfx, this.waterStatic, this.water, this.swimmers, this.hookedHalo, this.hookedGfx, this.dock, this.line, this.bobberGfx, this.character, this.nightGfx, this.lightGfx, this.fx, this.catchGfx);
     this.rough.attach(stage);
 
     app.ticker.add((ticker) => this.frame(ticker.deltaMS / 1000));
@@ -354,6 +366,12 @@ export class PondScene {
       g.position.set(x, y);
       g.scale.set(dir * 0.6 * s, 0.6 * s);
       drawFish(g, { body: sw.body, fin: sw.fin, tailPhase: this.time * 8 + i, alpha: 0.5, angry: i === 1 });
+      const halo = this.swimmerHalos[i];
+      const tint = scatterTint(this.night);
+      halo.clear();
+      halo.position.set(x, y);
+      halo.scale.set(dir * 0.6 * s * 1.12, 0.6 * s * 1.12);
+      drawFish(halo, { body: mixTowards(sw.body, tint, 0.5), fin: mixTowards(sw.fin, tint, 0.5), tailPhase: this.time * 8 + i, alpha: 1 });
     });
   }
 
@@ -445,7 +463,11 @@ export class PondScene {
       pose = 'reeling';
       tip = { x: 84 + Math.sin(this.time * 9) * 2, y: -84 };
     }
-    drawCharacter(this.body, this.rod, { pose, time: this.time, rodTipX: tip.x, rodTipY: tip.y, sitting: true });
+    const state = { pose, time: this.time, rodTipX: tip.x, rodTipY: tip.y, sitting: true };
+    drawCharacter(this.body, this.rod, state);
+    // Halo di belakang karakter: tepi hangat (siang) atau dingin (malam).
+    this.bodyHalo.scale.set(1.06);
+    drawCharacter(this.bodyHalo, this.haloRod, { ...state, palette: scatterPalette(PLAYER_PALETTE, scatterTint(this.night)) });
   }
 
   /** Bobber lifecycle: rides the rod tip while casting, flies to the landing spot, then follows the fight. */
@@ -519,6 +541,7 @@ export class PondScene {
   private updateHooked(machine: FishingMachine | null, dt: number): void {
     const g = this.hookedGfx;
     g.clear();
+    this.hookedHalo.clear();
     const s = this.scale();
     const tip = this.rodTipScreen();
     const b = this.bobber;
@@ -560,6 +583,14 @@ export class PondScene {
     g.position.set(pos.x, pos.y);
     g.scale.set((facingX >= 0 ? 1 : -1) * 0.9 * s, 0.9 * s);
     drawFish(g, { body, fin, tailPhase, alpha });
+    if (g === this.hookedGfx) {
+      const tint = scatterTint(this.night);
+      const h = this.hookedHalo;
+      h.clear();
+      h.position.set(pos.x, pos.y);
+      h.scale.set((facingX >= 0 ? 1 : -1) * 0.9 * s * 1.12, 0.9 * s * 1.12);
+      drawFish(h, { body: mixTowards(body, tint, 0.5), fin: mixTowards(fin, tint, 0.5), tailPhase, alpha: 1 });
+    }
   }
 
   private drawLine(machine: FishingMachine | null): void {
