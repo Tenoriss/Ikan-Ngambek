@@ -1,0 +1,499 @@
+import { Application, Container, Graphics } from 'pixi.js';
+import type { FishingMachine } from '../fishing/fishingMachine';
+import type { SessionEvent } from '../fishing/fishingSession';
+import type { FishingPhase, LocationId, RarityId } from '../types';
+import { RARITIES } from '../config/rarity';
+import { FISH_SPECIES } from '../config/fish';
+import { drawFish } from './drawFish';
+import { drawCharacter, type CharacterPose } from './drawCharacter';
+import { themeFor, type LocationTheme } from './themes';
+
+/**
+ * PixiJS scene for the fishing area.
+ * Read-only with respect to game state: it draws what the FishingMachine reports and
+ * reacts to session events forwarded by the UI layer (handleEvent).
+ */
+
+interface Ripple { x: number; y: number; age: number; life: number; maxR: number; color: number }
+interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: number; size: number }
+interface CatchAnim { speciesId: string; rarity: RarityId; age: number; from: { x: number; y: number }; duration: number; color: number; fin: number }
+
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+
+function mixColor(a: number, b: number, t: number): number {
+  const ar = (a >> 16) & 255, ag = (a >> 8) & 255, ab = a & 255;
+  const br = (b >> 16) & 255, bg = (b >> 8) & 255, bb = b & 255;
+  const r = Math.round(lerp(ar, br, t)), g = Math.round(lerp(ag, bg, t)), bl = Math.round(lerp(ab, bb, t));
+  return (r << 16) | (g << 8) | bl;
+}
+
+/** Character anchor positions in character space (feet at 0,0, before scaling). */
+const ROD_TIP_IDLE = { x: 58, y: -92 };
+
+export class PondScene {
+  private app: Application | null = null;
+  private destroyed = false;
+  private readonly theme: LocationTheme;
+  private readonly water = new Graphics();
+  private readonly waterStatic = new Graphics();
+  private readonly swimmers = new Container();
+  private readonly swimmerGfx: Graphics[] = [];
+  private readonly dock = new Graphics();
+  private readonly character = new Container();
+  private readonly body = new Graphics();
+  private readonly rod = new Graphics();
+  private readonly line = new Graphics();
+  private readonly bobberGfx = new Graphics();
+  private readonly fx = new Graphics();
+  private readonly catchGfx = new Graphics();
+  private readonly backdrop = new Graphics();
+
+  private time = 0;
+  private w = 0;
+  private h = 0;
+  private ripples: Ripple[] = [];
+  private particles: Particle[] = [];
+  private catchAnim: CatchAnim | null = null;
+  private ripplePulse = 0;
+  private landingQuality = 'good';
+  private landingTimer = 0;
+  /** Bobber in screen coordinates. `active` = bobber is in use (flying, waiting, biting or reeling). */
+  private bobber = { x: 0, y: 0, tx: 0, ty: 0, flight: 1, active: false, sink: 0, jitter: 0 };
+  private phase: FishingPhase = 'idle';
+  private frameListener: ((dt: number) => void) | undefined;
+
+  constructor(locationId: LocationId, private readonly getMachine: () => FishingMachine | null) {
+    this.theme = themeFor(locationId);
+  }
+
+  async mount(container: HTMLElement): Promise<void> {
+    const app = new Application();
+    await app.init({
+      resizeTo: container,
+      backgroundColor: this.theme.skyBottom,
+      antialias: true,
+      resolution: Math.min(window.devicePixelRatio || 1, 2),
+      autoDensity: true,
+      preference: 'webgl',
+    });
+    if (this.destroyed) {
+      app.destroy(true, { children: true });
+      return;
+    }
+    this.app = app;
+    container.appendChild(app.canvas);
+    app.canvas.style.touchAction = 'none';
+
+    const stage = app.stage;
+    this.character.addChild(this.body, this.rod);
+    for (let i = 0; i < this.theme.swimmers.length; i++) {
+      const g = new Graphics();
+      this.swimmerGfx.push(g);
+      this.swimmers.addChild(g);
+    }
+    stage.addChild(this.backdrop, this.waterStatic, this.water, this.swimmers, this.dock, this.line, this.bobberGfx, this.character, this.fx, this.catchGfx);
+
+    app.ticker.add((ticker) => this.frame(ticker.deltaMS / 1000));
+    this.relayout();
+    app.renderer.on('resize', () => this.relayout());
+  }
+
+  destroy(): void {
+    this.destroyed = true;
+    if (this.app) {
+      this.app.destroy(true, { children: true });
+      this.app = null;
+    }
+  }
+
+  /** Called once per frame before drawing (the controller advances the simulation here). */
+  setFrameListener(fn: ((dt: number) => void) | undefined): void {
+    this.frameListener = fn;
+  }
+
+  /** Receives session events from the UI layer and starts matching effects. */
+  handleEvent(e: SessionEvent): void {
+    if (!this.app) return;
+    switch (e.type) {
+      case 'cast_released': {
+        this.landingQuality = e.landing;
+        this.landingTimer = 0.6;
+        break;
+      }
+      case 'bite': {
+        const b = this.bobber;
+        this.ripples.push({ x: b.x, y: b.y, age: 0, life: 0.9, maxR: 90, color: 0xfff1a8 });
+        this.splash(b.x, b.y, 22, 0xfff1a8);
+        break;
+      }
+      case 'hooked':
+        this.splash(this.bobber.x, this.bobber.y, 26, 0xffffff);
+        break;
+      case 'caught': {
+        const species = FISH_SPECIES.find((f) => f.id === e.result.speciesId);
+        this.catchAnim = {
+          speciesId: e.result.speciesId,
+          rarity: e.result.rarity,
+          age: 0,
+          from: { x: this.bobber.x, y: this.bobber.y },
+          duration: 1.1,
+          color: species?.bodyColor ?? 0xffffff,
+          fin: species?.finColor ?? 0xffffff,
+        };
+        this.splash(this.bobber.x, this.bobber.y, 30, 0xffffff);
+        if (e.result.rarity === 'epic' || e.result.rarity === 'legendary' || e.result.rarity === 'mythical') {
+          for (let i = 0; i < 24; i++) this.sparkle(this.w * 0.5, this.h * 0.3, RARITIES[e.result.rarity].color);
+        }
+        break;
+      }
+      case 'failed': {
+        const b = this.bobber;
+        this.ripples.push({ x: b.x, y: b.y, age: 0, life: 0.8, maxR: 40, color: 0xbbbbbb });
+        break;
+      }
+      default:
+        break;
+    }
+  }
+
+  // ---- layout ---------------------------------------------------------------
+
+  /** Scale factor from screen width: mobile portrait ≈0.75, desktop capped at 1.5. */
+  private scale(): number {
+    return clamp(this.w / 520, 0.7, 1.5);
+  }
+
+  private charPos(): { x: number; y: number } {
+    return { x: this.w * 0.2, y: this.h * 0.47 };
+  }
+
+  private rodTipScreen(): { x: number; y: number } {
+    const s = this.scale();
+    const p = this.charPos();
+    return { x: p.x + ROD_TIP_IDLE.x * s, y: p.y + ROD_TIP_IDLE.y * s };
+  }
+
+  /** Where a cast with this power lands on the water. */
+  private landingPoint(power: number): { x: number; y: number } {
+    const d = clamp((power - 0.15) / 0.85, 0, 1);
+    return { x: lerp(this.w * 0.36, this.w * 0.92, d), y: this.h * (0.56 + 0.16 * d) };
+  }
+
+  private relayout(): void {
+    if (!this.app) return;
+    this.w = this.app.screen.width;
+    this.h = this.app.screen.height;
+    this.drawBackdrop();
+  }
+
+  private drawBackdrop(): void {
+    const { w, h, theme } = this;
+    const g = this.backdrop;
+    g.clear();
+    const bands = 24;
+    for (let i = 0; i < bands; i++) {
+      g.rect(0, (h * 0.42 * i) / bands, w, (h * 0.42) / bands + 1).fill(mixColor(theme.skyTop, theme.skyBottom, i / bands));
+    }
+    const sunR = Math.max(18, w * 0.07);
+    g.circle(w * 0.82, h * 0.13, sunR * 1.6).fill({ color: theme.sunColor, alpha: 0.2 });
+    g.circle(w * 0.82, h * 0.13, sunR).fill({ color: theme.sunColor, alpha: 0.9 });
+    g.poly([0, h * 0.36, w * 0.18, h * 0.22, w * 0.42, h * 0.34, w * 0.66, h * 0.2, w, h * 0.33, w, h * 0.42, 0, h * 0.42]).fill({ color: theme.bankDark, alpha: 0.55 });
+    g.rect(0, h * 0.4, w, h * 0.08).fill(theme.bank);
+    const s = this.scale();
+    for (const [tx, ty, tr] of [[0.06, 0.26, 36], [0.2, 0.22, 44], [0.92, 0.3, 30]] as const) {
+      g.rect(w * tx - 5 * s, h * ty + tr * 0.6 * s, 10 * s, h * 0.14).fill(0x7a4d2a);
+      g.circle(w * tx, h * ty + tr * 0.1 * s, tr * s).fill(theme.treeLeaf);
+      g.circle(w * tx - 12 * s, h * ty + tr * 0.4 * s, tr * 0.7 * s).fill(mixColor(theme.treeLeaf, 0x000000, 0.12));
+    }
+    this.drawDockStatic();
+  }
+
+  /** Dock, chair and reeds are static apart from the reed sway, which is drawn each frame. */
+  private drawDockStatic(): void {
+    const { w, h, theme } = this;
+    const g = this.waterStatic;
+    g.clear();
+    const s = this.scale();
+    const top = h * 0.44;
+    for (let x = 0; x < w * 0.5; x += 80 * s) g.rect(x + 6 * s, top + 4 * s, 8 * s, h * 0.1).fill(0x6b4a2b);
+    g.roundRect(-10, top, w * 0.5, 16 * s, 4).fill(theme.dock);
+    for (let x = 0; x < w * 0.5; x += 26 * s) g.rect(x, top + 2, 2, 12 * s).fill({ color: 0x6b4a2b, alpha: 0.6 });
+  }
+
+  // ---- frame ----------------------------------------------------------------
+
+  private frame(dt: number): void {
+    if (!this.app) return;
+    this.time += dt;
+    this.frameListener?.(dt);
+    const machine = this.getMachine();
+    this.phase = machine?.phase ?? 'idle';
+    this.drawWater();
+    this.drawSwimmers();
+    this.drawDockDynamic();
+    this.drawCharacterFrame(machine);
+    this.updateBobber(machine, dt);
+    this.drawLine(machine);
+    this.drawFx(dt);
+    this.drawCatch(dt);
+  }
+
+  private drawWater(): void {
+    const { w, h, theme } = this;
+    const g = this.water;
+    g.clear();
+    const top = h * 0.42;
+    g.rect(0, top, w, h - top).fill(theme.waterDeep);
+    for (let i = 0; i < 9; i++) {
+      const y = top + ((h - top) * i) / 9 + (((this.time * 6 + i * 13) % 14) * 0.2);
+      g.rect(0, y, w, (h - top) / 18).fill({ color: theme.waterLight, alpha: 0.18 + 0.05 * (i % 2) });
+    }
+    const rows = 12;
+    for (let r = 0; r < rows; r++) {
+      const y = top + 10 + ((h - top - 20) * r) / rows;
+      const amp = 2 + (r % 3);
+      const phase = this.time * (1.2 + r * 0.07) + r;
+      g.moveTo(0, y);
+      for (let x = 0; x <= w; x += 16) g.lineTo(x, y + Math.sin(x * 0.03 + phase) * amp);
+      g.stroke({ width: 1.5, color: theme.waterLight, alpha: 0.5 });
+    }
+    const sc = this.scale();
+    for (const [px, py] of [[0.5, 0.6], [0.7, 0.75], [0.4, 0.8]] as const) {
+      const x = w * px + Math.sin(this.time * 0.3 + px * 9) * 6;
+      const y = h * py + Math.cos(this.time * 0.25 + py * 7) * 3;
+      g.circle(x, y, 13 * sc).fill({ color: theme.lilyPad });
+      g.circle(x + 4 * sc, y - 2 * sc, 4 * sc).fill({ color: theme.waterFoam, alpha: 0.25 });
+    }
+    for (let x = 0; x < w; x += 12) {
+      const y = top + Math.sin(x * 0.05 + this.time * 2) * 2 + 2;
+      g.circle(x, y, 2.5).fill({ color: theme.waterFoam, alpha: 0.7 });
+    }
+  }
+
+  private drawSwimmers(): void {
+    const { w, h } = this;
+    const s = this.scale();
+    this.theme.swimmers.forEach((sw, i) => {
+      const g = this.swimmerGfx[i];
+      g.clear();
+      const speed = 0.04 + i * 0.012;
+      const t = (this.time * speed + i * 0.31) % 1;
+      const dir = i % 2 === 0 ? 1 : -1;
+      const x = dir > 0 ? lerp(-60, w + 60, t) : lerp(w + 60, -60, t);
+      const y = h * (0.56 + i * 0.09) + Math.sin(this.time * 1.4 + i) * 6;
+      g.position.set(x, y);
+      g.scale.set(dir * 0.6 * s, 0.6 * s);
+      drawFish(g, { body: sw.body, fin: sw.fin, tailPhase: this.time * 8 + i, alpha: 0.5, angry: i === 1 });
+    });
+  }
+
+  /** Reeds sway and the bucket's water ripples; the rest of the dock is static. */
+  private drawDockDynamic(): void {
+    const { w, h, theme } = this;
+    const g = this.dock;
+    g.clear();
+    const s = this.scale();
+    const top = h * 0.44;
+    // Fishing chair
+    const cx = w * 0.3;
+    g.roundRect(cx - 16 * s, top - 22 * s, 32 * s, 6 * s, 2).fill(0xd64545);
+    g.rect(cx - 14 * s, top - 16 * s, 3 * s, 16 * s).fill(0x4a3426);
+    g.rect(cx + 11 * s, top - 16 * s, 3 * s, 16 * s).fill(0x4a3426);
+    g.roundRect(cx - 14 * s, top - 40 * s, 28 * s, 22 * s, 4).fill(0xd64545);
+    // Bucket
+    g.roundRect(w * 0.44, top - 12 * s, 22 * s, 18 * s, 3).fill(0x3d7fd1);
+    g.rect(w * 0.44 - 2, top - 14 * s, 26 * s, 3 * s).fill(0x2a5c99);
+    // Reeds on the right bank
+    for (let i = 0; i < 6; i++) {
+      const sway = 3 * Math.sin(this.time + i) * s;
+      const rx = w * (0.62 + i * 0.05);
+      const ry = h * 0.42;
+      g.moveTo(rx, ry).lineTo(rx + sway, ry - 36 * s).stroke({ width: 3 * s, color: theme.reed, cap: 'round' });
+      g.circle(rx + sway, ry - 38 * s, 4 * s).fill(0x6b3f1f);
+    }
+  }
+
+  private drawCharacterFrame(machine: FishingMachine | null): void {
+    const s = this.scale();
+    const pos = this.charPos();
+    this.character.position.set(pos.x, pos.y);
+    this.character.scale.set(s);
+    const phase = machine?.phase ?? 'idle';
+    let pose: CharacterPose = 'idle';
+    let tip = { ...ROD_TIP_IDLE };
+    if (phase === 'casting') {
+      pose = 'casting';
+      const p = machine?.castPower ?? 0;
+      tip = { x: lerp(20, 80, p), y: lerp(-40, -110, p) };
+    } else if (phase === 'waiting' || phase === 'bite') {
+      pose = 'waiting';
+      tip = { x: 84, y: -84 };
+    } else if (phase === 'reeling') {
+      pose = 'reeling';
+      tip = { x: 84 + Math.sin(this.time * 9) * 2, y: -84 };
+    }
+    drawCharacter(this.body, this.rod, { pose, time: this.time, rodTipX: tip.x, rodTipY: tip.y });
+  }
+
+  /** Bobber lifecycle: rides the rod tip while casting, flies to the landing spot, then follows the fight. */
+  private updateBobber(machine: FishingMachine | null, dt: number): void {
+    const b = this.bobber;
+    const phase = this.phase;
+    const tip = this.rodTipScreen();
+    const g = this.bobberGfx;
+    g.clear();
+
+    if (phase === 'casting') {
+      b.active = false;
+      b.flight = 1;
+      b.x = tip.x;
+      b.y = tip.y;
+    } else if (phase === 'idle' || phase === 'caught' || phase === 'escaped' || phase === 'line_broken') {
+      // Bobber is pulled back to the rod and hidden.
+      b.active = false;
+      b.flight = 1;
+      b.x = tip.x;
+      b.y = tip.y;
+      return;
+    } else if (!b.active) {
+      // Entering the water: start the cast flight.
+      const landing = machine && machine.landing !== 'bank' ? this.landingPoint(machine.castPower) : this.landingPoint(0.5);
+      b.active = true;
+      b.tx = landing.x;
+      b.ty = landing.y;
+      b.flight = 0;
+    }
+
+    if (b.flight < 1) {
+      b.flight = Math.min(1, b.flight + dt / 0.5);
+      const t = b.flight;
+      const s = this.scale();
+      b.x = lerp(tip.x, b.tx, t);
+      b.y = lerp(tip.y, b.ty, t) - Math.sin(t * Math.PI) * 90 * s;
+      if (b.flight >= 1) this.splash(b.tx, b.ty, 16, 0xffffff);
+    } else if (phase === 'reeling' && machine) {
+      // The fish pulls the bobber side to side; progress pulls it toward the rod.
+      const s = this.scale();
+      const pull = machine.progress / 100;
+      const side = Math.sin(this.time * 5) * (machine.tension / 100) * 10 * s;
+      b.x = lerp(b.tx, tip.x, pull * 0.25) + side;
+      b.y = lerp(b.ty, tip.y, pull * 0.25);
+    } else {
+      b.x = b.tx;
+      b.y = b.ty;
+    }
+
+    b.jitter = phase === 'bite' ? Math.sin(this.time * 40) * 2.5 : 0;
+    b.sink = phase === 'bite' ? Math.min(8, b.sink + dt * 30) : Math.max(0, b.sink - dt * 30);
+    const s = this.scale();
+    const bob = phase === 'waiting' ? Math.sin(this.time * 3) * 2 : 0;
+    const bx = b.x + b.jitter;
+    const by = b.y + bob + b.sink;
+    g.circle(bx, by, 5 * s).fill(0xe53935);
+    g.rect(bx - 5 * s, by - 1.5 * s, 10 * s, 3 * s).fill(0xffffff);
+    g.circle(bx, by + 6 * s, 4 * s).fill(0xffffff);
+    if (phase === 'reeling') {
+      const shadowX = bx + Math.sin(this.time * 4) * 18 * s;
+      g.ellipse(shadowX, by + 18 * s, 18 * s, 6 * s).fill({ color: 0x0b3340, alpha: 0.45 });
+    }
+  }
+
+  private drawLine(machine: FishingMachine | null): void {
+    const g = this.line;
+    g.clear();
+    if (!this.bobber.active && this.phase !== 'casting') return;
+    const s = this.scale();
+    const tip = this.rodTipScreen();
+    const b = this.bobber;
+    const bx = b.x + b.jitter;
+    const by = b.y + b.sink;
+    const tension = machine?.tension ?? 0;
+    const color = this.phase === 'reeling' && tension > 70 ? 0xff5252 : 0xffffff;
+    const sag = 14 * s;
+    g.moveTo(tip.x, tip.y).quadraticCurveTo((tip.x + bx) / 2, Math.max(tip.y, by) + sag * 0.2, bx, by).stroke({ width: 1.2, color, alpha: 0.9 });
+  }
+
+  private splash(x: number, y: number, n: number, color: number): void {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 40 + Math.random() * 110;
+      this.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.6 - 60, life: 0, max: 0.5 + Math.random() * 0.4, color, size: 2 + Math.random() * 2.5 });
+    }
+    this.ripples.push({ x, y, age: 0, life: 1, maxR: 50 * this.scale(), color });
+  }
+
+  private sparkle(x: number, y: number, color: number): void {
+    const a = Math.random() * Math.PI * 2;
+    const sp = 80 + Math.random() * 160;
+    this.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0, max: 0.9 + Math.random() * 0.5, color, size: 3 + Math.random() * 3 });
+  }
+
+  private drawFx(dt: number): void {
+    const g = this.fx;
+    g.clear();
+    const s = this.scale();
+    this.ripplePulse += dt;
+    if (this.bobber.active && (this.phase === 'waiting' || this.phase === 'bite')) {
+      if (this.ripplePulse > (this.phase === 'bite' ? 0.25 : 1.4)) {
+        this.ripplePulse = 0;
+        this.ripples.push({ x: this.bobber.x, y: this.bobber.y + 4, age: 0, life: 1.4, maxR: 26 * s, color: 0xffffff });
+      }
+    }
+    this.ripples = this.ripples.filter((r) => {
+      r.age += dt;
+      const t = r.age / r.life;
+      if (t >= 1) return false;
+      const rad = lerp(4, r.maxR, t);
+      g.ellipse(r.x, r.y, rad, rad * 0.35).stroke({ width: 2, color: r.color, alpha: 0.7 * (1 - t) });
+      return true;
+    });
+    this.particles = this.particles.filter((p) => {
+      p.life += dt;
+      if (p.life >= p.max) return false;
+      p.vy += 260 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      const a = 1 - p.life / p.max;
+      g.circle(p.x, p.y, p.size * a + 0.5).fill({ color: p.color, alpha: a });
+      return true;
+    });
+    if (this.landingTimer > 0) {
+      this.landingTimer -= dt;
+      if (this.landingQuality === 'perfect') {
+        const b = this.bobber;
+        const pulse = (14 + Math.sin(this.time * 10) * 3) * s;
+        g.circle(b.tx, b.ty, pulse).stroke({ width: 2, color: 0xfff1a8, alpha: 0.8 });
+      }
+    }
+  }
+
+  private drawCatch(dt: number): void {
+    const g = this.catchGfx;
+    g.clear();
+    const anim = this.catchAnim;
+    if (!anim) return;
+    anim.age += dt;
+    const total = anim.duration + 2.6;
+    if (anim.age >= total) {
+      this.catchAnim = null;
+      return;
+    }
+    const s = this.scale() * 1.6;
+    const arrive = clamp(anim.age / anim.duration, 0, 1);
+    const eased = 1 - Math.pow(1 - arrive, 3);
+    const target = { x: this.w * 0.5, y: this.h * 0.3 };
+    const x = lerp(anim.from.x, target.x, eased);
+    const y = lerp(anim.from.y, target.y, eased) - Math.sin(arrive * Math.PI) * 120 * s;
+    const spin = arrive < 1 ? (1 - arrive) * 8 : Math.sin(anim.age * 3) * 0.2;
+    const hold = anim.age - anim.duration;
+    const fade = hold > 1.0 ? clamp(1 - (hold - 1.0) / 1.2, 0, 1) : 1;
+    g.position.set(x, y);
+    g.rotation = spin;
+    g.scale.set(s);
+    if (arrive >= 1) {
+      g.circle(0, 0, 60).fill({ color: RARITIES[anim.rarity].color, alpha: 0.18 * fade });
+    }
+    drawFish(g, { body: anim.color, fin: anim.fin, angry: anim.speciesId === 'ikan_mas_koki', tailPhase: anim.age * 10, alpha: fade });
+  }
+}
