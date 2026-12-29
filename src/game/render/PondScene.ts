@@ -6,6 +6,7 @@ import { RARITIES } from '../config/rarity';
 import { FISH_SPECIES } from '../config/fish';
 import { drawFish } from './drawFish';
 import { drawCharacter, type CharacterPose } from './drawCharacter';
+import { drawMoon, drawStars, starField, type Star } from './nightSky';
 import { themeFor, type LocationTheme } from './themes';
 
 /**
@@ -52,6 +53,8 @@ export class PondScene {
   private readonly catchGfx = new Graphics();
   private readonly hookedGfx = new Graphics();
   private readonly nightGfx = new Graphics();
+  private readonly starGfx = new Graphics();
+  private readonly starList: Star[] = starField(70, 0.4, 31);
   private readonly lightGfx = new Graphics();
   private night = false;
   private readonly backdrop = new Graphics();
@@ -108,7 +111,7 @@ export class PondScene {
       this.swimmerGfx.push(g);
       this.swimmers.addChild(g);
     }
-    stage.addChild(this.backdrop, this.waterStatic, this.water, this.swimmers, this.hookedGfx, this.dock, this.line, this.bobberGfx, this.character, this.nightGfx, this.lightGfx, this.fx, this.catchGfx);
+    stage.addChild(this.backdrop, this.starGfx, this.waterStatic, this.water, this.swimmers, this.hookedGfx, this.dock, this.line, this.bobberGfx, this.character, this.nightGfx, this.lightGfx, this.fx, this.catchGfx);
 
     app.ticker.add((ticker) => this.frame(ticker.deltaMS / 1000));
     this.relayout();
@@ -131,6 +134,7 @@ export class PondScene {
   /** Malam: lapisan gelap dan senter di perahu. Boleh dipanggil sebelum atau sesudah mount. */
   setNight(on: boolean): void {
     this.night = on;
+    this.relayout();
   }
 
   /** Receives session events from the UI layer and starts matching effects. */
@@ -226,12 +230,18 @@ export class PondScene {
     const g = this.backdrop;
     g.clear();
     const bands = 24;
+    const skyTop = this.night ? 0x050b20 : theme.skyTop;
+    const skyBottom = this.night ? 0x1c3566 : theme.skyBottom;
     for (let i = 0; i < bands; i++) {
-      g.rect(0, (h * 0.42 * i) / bands, w, (h * 0.42) / bands + 1).fill(mixColor(theme.skyTop, theme.skyBottom, i / bands));
+      g.rect(0, (h * 0.42 * i) / bands, w, (h * 0.42) / bands + 1).fill(mixColor(skyTop, skyBottom, i / bands));
     }
-    const sunR = Math.max(18, w * 0.07);
-    g.circle(w * 0.82, h * 0.13, sunR * 1.6).fill({ color: theme.sunColor, alpha: 0.2 });
-    g.circle(w * 0.82, h * 0.13, sunR).fill({ color: theme.sunColor, alpha: 0.9 });
+    if (this.night) {
+      drawMoon(g, w * 0.82, h * 0.13, Math.max(16, w * 0.05));
+    } else {
+      const sunR = Math.max(18, w * 0.07);
+      g.circle(w * 0.82, h * 0.13, sunR * 1.6).fill({ color: theme.sunColor, alpha: 0.2 });
+      g.circle(w * 0.82, h * 0.13, sunR).fill({ color: theme.sunColor, alpha: 0.9 });
+    }
     g.poly([0, h * 0.36, w * 0.18, h * 0.22, w * 0.42, h * 0.34, w * 0.66, h * 0.2, w, h * 0.33, w, h * 0.52, 0, h * 0.52]).fill({ color: theme.bankDark, alpha: 0.55 });
     g.rect(0, h * 0.4, w, h * 0.12).fill(theme.bank);
     const s = this.scale();
@@ -268,6 +278,8 @@ export class PondScene {
     this.drawDockDynamic();
     this.drawCharacterFrame(machine);
     this.drawNight();
+    if (this.night) drawStars(this.starGfx, this.starList, this.w, this.h, this.time, Math.max(0.8, this.scale()));
+    else this.starGfx.clear();
     this.updateBobber(machine, dt);
     this.updateHooked(machine, dt);
     this.drawLine(machine);
@@ -333,7 +345,7 @@ export class PondScene {
     if (!this.night) return;
     const { w, h } = this;
     const s = this.scale();
-    g.rect(0, 0, w, h).fill({ color: 0x0a1638, alpha: 0.55 });
+    g.rect(0, 0, w, h).fill({ color: 0x0a1638, alpha: 0.35 });
     // Senter dipegang di depan perahu (titik tangan karakter).
     const pos = this.charPos();
     const lx = pos.x + 14 * s;

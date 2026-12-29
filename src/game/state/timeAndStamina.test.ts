@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createNewPlayer, drainWalkStamina, setTimeOfDay, sleepThrough, timeOfDayOf } from './playerState';
+import { createNewPlayer, drainWalkStamina, finishSleep, setTimeOfDay, timeOfDayOf } from './playerState';
 import { ECONOMY } from '../config/economy';
 
 const T0 = 1_000_000;
@@ -18,13 +18,13 @@ describe('stamina berjalan dan tidur', () => {
     expect(after.stamina).toBe(0);
   });
 
-  it('tidur memulihkan stamina penuh dan mengubah waktu ke siang', () => {
+  it('hasil tidur menulis stamina dan waktu', () => {
     let s = createNewPlayer('Uji', T0, DAY);
     s = drainWalkStamina(s, 80, T0);
     s = setTimeOfDay(s, 'night');
-    const slept = sleepThrough(s, T0 + 5000);
-    expect(slept.stamina).toBe(ECONOMY.maxStamina);
-    expect(timeOfDayOf(slept)).toBe('day');
+    const woke = finishSleep(s, { clock: 'day', stamina: 70 }, T0 + 5000);
+    expect(woke.stamina).toBe(70);
+    expect(timeOfDayOf(woke)).toBe('day');
   });
 });
 

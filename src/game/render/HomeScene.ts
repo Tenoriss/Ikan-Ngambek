@@ -2,6 +2,7 @@ import { Application, Container, Graphics, Text } from 'pixi.js';
 import { HOME_INTERACTABLES, HOME_WORLD, cameraOffsetX, nearestInteractable, stepPlayer, type InteractableId, type Vec2 } from '../world/homeWorld';
 import { drawCharacter, PLAYER_PALETTE, type CharacterPalette } from './drawCharacter';
 import { drawMotorbike } from './drawMotorbike';
+import { drawMoon, drawStars, seeded as seededRng, starField, type Star } from './nightSky';
 
 /**
  * Home hub scene. Side-on 2.5D village: the player's house, a shop stall, and the Ojek Pancing post.
@@ -13,16 +14,7 @@ const OJEK_PALETTE: CharacterPalette = { shirt: 0x2e7d32, shirtDark: 0x1b5e20, h
 const SHOP_PALETTE: CharacterPalette = { shirt: 0x3d7fd1, shirtDark: 0x2a5c99, hat: 0xf5f0e1, hatBand: 0xd64545, pants: 0x4a3a2a, hair: 0x5a3a20 };
 
 /** Deterministic pseudo-random so decorations stay in the same place between sessions. */
-function seeded(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+const seeded = seededRng;
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
@@ -54,6 +46,8 @@ export class HomeScene {
   private readonly motor = new Graphics();
   private readonly dyn = new Graphics();
   private readonly clouds = new Graphics();
+  private readonly stars = new Graphics();
+  private readonly starList: Star[] = starField(90, 0.62, 23);
   private time = 0;
   private w = 0;
   private h = 0;
@@ -73,6 +67,7 @@ export class HomeScene {
   /** Malam: lapisan biru gelap di atas scene. Boleh dipanggil sebelum atau sesudah mount. */
   setNight(on: boolean): void {
     this.night = on;
+    this.relayout();
   }
 
   /** Places the player (used on first load and after returning from fishing). */
@@ -104,7 +99,7 @@ export class HomeScene {
     this.npcShop.addChild(this.npcShopBody, this.npcShopRod);
     this.npcOjek.addChild(this.npcOjekBody, this.npcOjekRod);
     this.world.addChild(this.staticGfx, this.labels, this.motor, this.npcShop, this.npcOjek, this.dyn, this.player);
-    app.stage.addChild(this.sky, this.clouds, this.world, this.nightGfx);
+    app.stage.addChild(this.sky, this.stars, this.clouds, this.world, this.nightGfx);
 
     app.ticker.add((t) => this.frame(t.deltaMS / 1000));
     this.relayout();
@@ -123,6 +118,7 @@ export class HomeScene {
     this.h = this.app.screen.height;
     this.scale = Math.min(1.4, Math.max(0.7, Math.min(this.w / 520, this.h / 640)));
     this.drawSky();
+    this.clouds.alpha = this.night ? 0.3 : 1;
   }
 
   // ---- static drawing -------------------------------------------------------
@@ -130,15 +126,19 @@ export class HomeScene {
   private drawSky(): void {
     const g = this.sky;
     g.clear();
-    const top = 0xa6e0f5;
-    const bottom = 0xe9f8e0;
     const bands = 20;
+    const top = this.night ? 0x050b20 : 0xa6e0f5;
+    const bottom = this.night ? 0x1c3566 : 0xe9f8e0;
     for (let i = 0; i < bands; i++) {
       const t = i / bands;
       const c = mix(top, bottom, t);
       g.rect(0, (this.h * i) / bands, this.w, this.h / bands + 1).fill(c);
     }
-    g.circle(this.w * 0.85, this.h * 0.14, Math.max(22, this.w * 0.07)).fill({ color: 0xfff3b0, alpha: 0.95 });
+    if (this.night) {
+      drawMoon(g, this.w * 0.85, this.h * 0.14, Math.max(18, this.w * 0.05));
+    } else {
+      g.circle(this.w * 0.85, this.h * 0.14, Math.max(22, this.w * 0.07)).fill({ color: 0xfff3b0, alpha: 0.95 });
+    }
   }
 
   private buildWorld(): void {
@@ -300,11 +300,13 @@ export class HomeScene {
     this.layout();
     this.drawActors();
     this.drawDynamic();
+    if (this.night) drawStars(this.stars, this.starList, this.w, this.h, this.time, Math.max(0.8, this.scale));
+    else this.stars.clear();
   }
 
   private layout(): void {
     this.nightGfx.clear();
-    if (this.night) this.nightGfx.rect(0, 0, this.w, this.h).fill({ color: 0x0a1638, alpha: 0.55 });
+    if (this.night) this.nightGfx.rect(0, 0, this.w, this.h).fill({ color: 0x0a1638, alpha: 0.3 });
     const s = this.scale;
     this.world.scale.set(s);
     this.world.position.set(cameraOffsetX(this.pos.x, this.w, s), this.h * 0.7 - 545 * s);

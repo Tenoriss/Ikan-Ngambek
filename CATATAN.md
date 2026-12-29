@@ -26,6 +26,14 @@ Siklus siang/malam (commit `45bfd08`):
 - Mode malam: lapisan gelap di rumah dan empang, senter di perahu (`PondScene.drawNight`). Ikan malam tampil "Unknown" dengan tarikan "?" di panel tarik. Kumpulan ikan dan aturan gigitan sama dengan siang.
 - Tes: `src/game/state/timeAndStamina.test.ts`.
 
+Tidur dan langit malam (revisi lanjutan):
+- Tidur dilakukan di rumah lewat menu Rumah (E di pintu). Dua opsi: **Tidur sampai pagi** (14 detik, berakhir pagi) dan **Tidur sebentar sampai malam** (6 detik, hanya saat siang). Malam hanya menawarkan tidur sampai pagi.
+- Stamina naik bertahap saat tidur (7 per detik, `SLEEP_STAMINA_PER_SECOND`), tidak langsung penuh. Overlay menampilkan progres waktu dan stamina.
+- Pemain bisa **bangun kapan saja** lewat "Bangun sekarang". Bangun lebih awal tidak mengubah waktu (siang tetap siang, malam tetap malam) dan stamina sesuai progres.
+- Hasil (stamina dan waktu) ditulis ke state hanya saat bangun (`finishSleep`). Logika murni di `src/game/state/sleep.ts` (+ `sleep.test.ts`).
+- Reload di tengah tidur membatalkan tidur tanpa menambah stamina. Ini sengaja: tidak ada celah pemulihan.
+- Langit malam: bulan purnama dan bintang berkedip di rumah dan empang (`src/game/render/nightSky.ts`). Matahari diganti bulan, awan memudar. Senter perahu tetap ada.
+
 Revisi hub-and-spoke (commit `8f0ec39`):
 - `src/game/config/locations.ts`: enam lokasi lengkap (nama, tagline, deskripsi, karakteristik, kesulitan 1–5, fasilitas, pengali harga jual, waktu gigit, biaya stamina, `available`). Hanya Empang yang tersedia. `LOCATION_ORDER` diekspor.
 - `src/game/config/fish.ts`: 13 spesies tambahan untuk lima lokasi lain. `src/game/render/themes.ts`: tema visual untuk lima lokasi tambahan.
@@ -74,6 +82,7 @@ Admin Mode (sesi ini, belum di-commit pada saat catatan ini ditulis):
 - Akun uji belum punya ikan di Fishdex, sehingga kartu dan Fishdex dengan preview ikan belum dilihat dengan data nyata.
 - Ikan malam "Unknown" hanya diverifikasi di tampilan panel tarik, belum pada saat gigitan nyata.
 - Stamina di HUD bisa tampak tidak berubah selama beberapa detik pertama karena sinkronisasi 0,5 detik.
+- Tidur masih berupa menu dari pintu rumah (bukan interior rumah yang bisa dijelajahi). Interior adalah pekerjaan berikutnya.
 - Lima lokasi lain belum bisa dikunjungi (`available: false`). Admin dapat teleport untuk debugging (lewat `/api/dev/teleport`).
 - Scene rumah dan scene memancing dimount ulang saat berpindah mode (sengaja, agar resource Pixi dilepas).
 

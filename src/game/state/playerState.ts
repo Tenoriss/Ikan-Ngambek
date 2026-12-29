@@ -109,9 +109,10 @@ export function drainWalkStamina(state: PlayerState, seconds: number, now: numbe
   return { ...regen, stamina };
 }
 
-/** Tidur: stamina pulih penuh dan waktu berganti ke siang (pagi). Pure. */
-export function sleepThrough(state: PlayerState, now: number): PlayerState {
-  return { ...state, stamina: ECONOMY.maxStamina, staminaUpdatedAt: now, clock: 'day' };
+/** Menulis hasil tidur (stamina dan waktu) setelah pemain bangun. Pure. */
+export function finishSleep(state: PlayerState, outcome: { clock: TimeOfDay; stamina: number }, now: number): PlayerState {
+  const stamina = Math.min(ECONOMY.maxStamina, Math.max(0, outcome.stamina));
+  return { ...state, stamina, staminaUpdatedAt: now, clock: outcome.clock };
 }
 
 export function spendStamina(state: PlayerState, cost: number, now: number): PlayerState {

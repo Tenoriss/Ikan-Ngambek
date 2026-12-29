@@ -3,7 +3,7 @@ import { isLocationAvailable } from './config/runtimeOverrides';
 import type { CatchResult, LocationId } from './types';
 import { FishingSession, type SessionEvent } from './fishing/fishingSession';
 import type { FishingInput } from './fishing/fishingMachine';
-import { claimFreeWorms, buyBait, sellFish, drainWalkStamina, setTimeOfDay, sleepThrough, type PlayerState, type TimeOfDay } from './state/playerState';
+import { claimFreeWorms, buyBait, sellFish, drainWalkStamina, setTimeOfDay, finishSleep, type PlayerState, type TimeOfDay } from './state/playerState';
 import { GameStore } from './state/gameStore';
 import { wibDayKey } from './state/dayKey';
 import { createRng, randomSeed, type Rng } from './core/rng';
@@ -185,9 +185,9 @@ export class GameController {
     this.store.set(drainWalkStamina(this.store.getState(), seconds, this.now()));
   }
 
-  /** Tidur di kasur rumah: stamina penuh dan pagi. */
-  sleep(): void {
-    this.store.set(sleepThrough(this.store.getState(), this.now()));
+  /** Dipanggil saat pemain bangun dari tidur di rumah (selesai atau dibangunkan lebih awal). */
+  finishSleep(outcome: { clock: TimeOfDay; stamina: number }): void {
+    this.store.set(finishSleep(this.store.getState(), outcome, this.now()));
   }
 
   /** Waktu dalam game (siang/malam). Dipilih saat berangkat memancing. */

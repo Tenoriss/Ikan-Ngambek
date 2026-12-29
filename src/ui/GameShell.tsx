@@ -11,6 +11,8 @@ import { HomeView } from './HomeView';
 import { FishingView, type FishingPanel } from './FishingView';
 import { RumahMenu } from './RumahMenu';
 import { OjekDialog } from './OjekDialog';
+import { SleepOverlay, type SleepSession } from './SleepOverlay';
+import { type SleepOption, type SleepOutcome } from '../game/state/sleep';
 import { TravelMenu } from './TravelMenu';
 import { TravelTransition } from './TravelTransition';
 import { EquipmentModal } from './EquipmentModal';
@@ -50,6 +52,7 @@ export function GameShell({
   const [travel, setTravel] = useState<Travel>(null);
   const [panel, setPanel] = useState<Panel>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [sleep, setSleep] = useState<SleepSession | null>(null);
   const locationId = controller.session.location;
   const roomId = usePresence(mode, locationId);
   useCatchTelemetry(snap.caught);
@@ -72,11 +75,23 @@ export function GameShell({
     setTravel({ toward: 'fishing', location });
   };
 
-  /** Tidur di kasur: stamina penuh dan hari berganti pagi. Hanya bisa dari rumah. */
-  const sleepHere = () => {
-    controller.sleep();
+  /** Mulai tidur di kasur rumah. Stamina naik bertahap; hasil ditulis saat pemain bangun. */
+  const sleepHere = (option: SleepOption) => {
+    setSleep({
+      option,
+      startedAt: Date.now(),
+      startStamina: regenStamina(state, Date.now()).stamina,
+      clockBefore: timeOfDayOf(state),
+    });
     setPanel(null);
-    setNotice('Kamu tidur nyenyak. Pagi hari, stamina sudah pulih.');
+  };
+
+  const wakeUp = (outcome: SleepOutcome) => {
+    controller.finishSleep({ clock: outcome.clock, stamina: outcome.stamina });
+    setSleep(null);
+    const pulih = `Stamina ${Math.floor(outcome.stamina)}.`;
+    if (outcome.completed) setNotice(outcome.clock === 'day' ? `Pagi hari. ${pulih}` : `Sudah malam. ${pulih}`);
+    else setNotice(`Kamu bangun lebih awal. ${pulih}`);
   };
 
   const goHome = () => {
@@ -116,7 +131,7 @@ export function GameShell({
   };
 
   const travelLabel = travel?.toward === 'fishing' ? LOCATIONS[travel.location].name : travel?.toward === 'home' ? 'Rumah' : '';
-  const paused = panel !== null || travel !== null;
+  const paused = panel !== null || travel !== null || sleep !== null;
   const openFishingPanel = (p: FishingPanel) => setPanel(p);
 
   return (
@@ -146,12 +161,14 @@ export function GameShell({
         />
       )}
 
+      {sleep && <SleepOverlay session={sleep} onWake={wakeUp} />}
+
       {travel && <TravelTransition label={travelLabel} toward={travel.toward} onDone={finishTravel} />}
 
       {panel === 'rumah' && (
         <RumahMenu
           isDev={isDev}
-          night={night}
+          clock={timeOfDayOf(state)}
           stamina={regenStamina(state, Date.now()).stamina}
           onSleep={sleepHere}
           onOpen={(p) => setPanel(p)}
