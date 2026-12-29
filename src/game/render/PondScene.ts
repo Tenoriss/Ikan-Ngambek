@@ -165,7 +165,8 @@ export class PondScene {
   }
 
   private charPos(): { x: number; y: number } {
-    return { x: this.w * 0.2, y: this.h * 0.47 };
+    // Duduk di kursi memancing (kursi digambar di dermaga pada x = w*0.3, dudukan di top-22s).
+    return { x: this.w * 0.3, y: this.h * 0.46 };
   }
 
   private rodTipScreen(): { x: number; y: number } {
@@ -333,7 +334,7 @@ export class PondScene {
       pose = 'reeling';
       tip = { x: 84 + Math.sin(this.time * 9) * 2, y: -84 };
     }
-    drawCharacter(this.body, this.rod, { pose, time: this.time, rodTipX: tip.x, rodTipY: tip.y });
+    drawCharacter(this.body, this.rod, { pose, time: this.time, rodTipX: tip.x, rodTipY: tip.y, sitting: true });
   }
 
   /** Bobber lifecycle: rides the rod tip while casting, flies to the landing spot, then follows the fight. */

@@ -31,6 +31,8 @@ export interface CharacterPoseState {
   rodTipY: number;
   showRod?: boolean;
   palette?: CharacterPalette;
+  /** Seated on a chair (hips at y -22). Legs are drawn bent forward instead of standing. */
+  sitting?: boolean;
 }
 
 /** Character anchor points in local space (feet at 0,0). Units are px before scaling. */
@@ -52,11 +54,20 @@ export function drawCharacter(body: Graphics, rod: Graphics, state: CharacterPos
   // Back arm (swings opposite to the front leg)
   body.roundRect(-12 - swing * 0.5, -50 + bob, 6, 22, 3).fill(pal.shirtDark);
 
-  // Legs: feet move with the walk cycle
-  body.roundRect(-9 + swing, -22, 7, 22, 3).fill(pal.pants);
-  body.roundRect(3 - swing, -22, 7, 22, 3).fill(pal.pants);
-  body.roundRect(-11 + swing, -3, 11, 5, 2).fill(0x3b2d24);
-  body.roundRect(2 - swing, -3, 11, 5, 2).fill(0x3b2d24);
+  if (state.sitting) {
+    // Seated: thighs run forward at hip height, shins drop to the dock.
+    body.roundRect(-10, -26, 24, 8, 3).fill(pal.pants);
+    body.roundRect(4, -20, 7, 18, 3).fill(pal.pants);
+    body.roundRect(11, -20, 7, 18, 3).fill(pal.pants);
+    body.roundRect(3, -3, 11, 5, 2).fill(0x3b2d24);
+    body.roundRect(10, -3, 11, 5, 2).fill(0x3b2d24);
+  } else {
+    // Legs: feet move with the walk cycle
+    body.roundRect(-9 + swing, -22, 7, 22, 3).fill(pal.pants);
+    body.roundRect(3 - swing, -22, 7, 22, 3).fill(pal.pants);
+    body.roundRect(-11 + swing, -3, 11, 5, 2).fill(0x3b2d24);
+    body.roundRect(2 - swing, -3, 11, 5, 2).fill(0x3b2d24);
+  }
 
   // Torso
   body.roundRect(-14, -54 + bob, 28, 34, 8).fill(pal.shirt);
