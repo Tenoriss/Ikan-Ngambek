@@ -380,3 +380,37 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- Akun, pengumuman, dan DEV (Admin Mode) ---------- */
+.auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 4px 0 10px; }
+.auth-tabs button {
+  background: #fff; border: 2px solid var(--ink); border-radius: 12px; padding: 8px; font-weight: 800; box-shadow: 0 3px 0 var(--ink);
+}
+.auth-tabs button.on { background: var(--gold); }
+.auth-tabs button:disabled { opacity: 0.5; cursor: not-allowed; }
+.announce-bar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 80; background: var(--ink); color: #fff; text-align: center;
+  font-size: 13px; font-weight: 700; padding: 6px 12px;
+}
+.nav-dev { border-color: #7b3fbf; }
+.menu-dev { background: #f3ebff; }
+.dev-badge {
+  display: inline-block; background: #7b3fbf; color: #fff; border-radius: 6px; padding: 1px 6px; font-size: 11px; font-weight: 900; letter-spacing: 1px;
+}
+.account-zone { margin-top: 16px; padding-top: 12px; border-top: 2px dashed #c8c0a8; display: grid; gap: 6px; }
+.dev-grid { display: grid; gap: 10px; grid-template-columns: 1fr; }
+.dev-card { background: #fff; border: 2px solid var(--ink); border-radius: 14px; padding: 10px; display: grid; gap: 8px; align-content: start; }
+.dev-card h3 { margin: 0; font-size: 15px; }
+.dev-card p { margin: 0; font-size: 14px; }
+.dev-wide { grid-column: 1 / -1; }
+.dev-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.dev-field { display: grid; gap: 4px; font-size: 13px; font-weight: 700; }
+.dev-field select, .dev-field input { padding: 6px 8px; border: 2px solid var(--ink); border-radius: 10px; font: inherit; }
+.dev-list { margin: 0; padding-left: 18px; font-size: 14px; }
+.dev-tour { font-size: 14px; }
+.dev-tour ol { margin: 4px 0 0; padding-left: 20px; }
+.dev-debug { font-size: 12px; }
+.dev-status { margin: 10px 0 0; font-weight: 800; color: var(--teal-dark); }
+@media (min-width: 720px) {
+  .dev-grid { grid-template-columns: 1fr 1fr; }
+}

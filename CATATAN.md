@@ -4,7 +4,7 @@ Catatan utama pengembangan. Diperbarui setiap menyelesaikan bagian penting.
 
 ## Current Phase
 
-**Phase 1 — Core Gameplay, revisi hub-and-spoke.** Struktur dunia baru sudah ada di kode dan lolos tes/build. Verifikasi di browser sungguhan **belum dilakukan** (lihat *Testing Results*).
+**Phase 1 (revisi hub-and-spoke) + Admin Mode awal.** Dunia rumah dan alur Ojek sudah ada. Backend lokal dengan login, role server-side, dan dashboard admin sudah berjalan dan diuji lewat API serta browser (Chromium headless). Verifikasi alur **DEV di dalam game sebagai admin** di browser belum dilakukan.
 
 ## Completed
 
@@ -16,76 +16,110 @@ Sistem memancing (dipertahankan dari Phase 1 awal):
 - Tangkapan: penentuan spesies (berbobot rarity + umpan), berat, nilai; kartu hasil tangkapan.
 - Rarity Common–Mythical. Inventory/Tas (kapasitas 20, urutan, jual satu/banyak). Fishdex. Stamina. Umpan. Joran (ketahanan).
 - Ekonomi: koin awal 100, batas jual 60 Coins/hari (reset WIB), ledger, penemuan pertama, bonus rekor.
-- Pengaturan (suara, hapus progres dengan konfirmasi), login lokal sederhana, penyimpanan lokal dengan validasi, audio manager placeholder.
+- Pengaturan (suara, hapus progres dengan konfirmasi), audio manager placeholder.
 
-Revisi hub-and-spoke (sesi ini):
+Revisi hub-and-spoke (commit `8f0ec39`):
 - `src/game/config/locations.ts`: enam lokasi lengkap (nama, tagline, deskripsi, karakteristik, kesulitan 1–5, fasilitas, pengali harga jual, waktu gigit, biaya stamina, `available`). Hanya Empang yang tersedia. `LOCATION_ORDER` diekspor.
-- `src/game/config/fish.ts`: 13 spesies tambahan untuk Danau Tenang, Sungai Deras, Rawa, Waduk Dalam, dan Laut (lokasi belum tersedia).
-- `src/game/render/themes.ts`: tema visual untuk lima lokasi tambahan.
-- `src/game/world/homeWorld.ts` (+ test): dunia rumah murni — koordinat, spawn pintu dan Ojek, interactable (rumah, toko, Ojek), gerak dengan batas walkable, kamera mengikuti pemain.
-- `src/game/input/inputState.ts`: gabungan joystick dan keyboard (WASD/panah, E/Enter).
-- `src/game/render/HomeScene.ts`, `drawCharacter.ts` (jalan dengan animasi), `drawMotorbike.ts`: scene PixiJS rumah dengan rumah, toko, pos Ojek, pepohonan.
-- `src/ui/GameShell.tsx`: pengatur alur. Selalu mulai di rumah (`mode = 'home'`). Memegang state perjalanan dan panel yang terbuka.
-- `src/ui/HomeView.tsx`: layar rumah (eksplorasi, joystick, tombol interaksi, HUD rumah, menu cepat).
-- `src/ui/OjekDialog.tsx`: dialog singkat dengan Bang Ojek.
-- `src/ui/TravelMenu.tsx` + `LocationPreview.tsx`: menu pilih lokasi (kartu, preview, detail, ikan, rarity, fasilitas, harga, status terkunci).
-- `src/ui/TravelTransition.tsx` + `MotorbikeIcon.tsx`: animasi perjalanan gratis (~2,8 detik). Saat selesai, `controller.travel()` dipanggil dan scene memancing aktif.
-- `src/ui/FishingView.tsx`: HUD memancing terpisah (stamina, umpan, joran, tas, Fishdex, perlengkapan, tombol Pulang, aksi casting/tunggu/reeling).
-- `src/ui/RumahMenu.tsx`, `EquipmentModal.tsx`: menu rumah dan panel karakter/perlengkapan.
-- `src/ui/Joystick.tsx`, `TopHud.tsx`: komponen joystick sentuh dan HUD atas responsif.
-- `src/App.tsx` memakai `GameShell`. `GameScreen.tsx` dan `TravelModal.tsx` dihapus (digantikan alur baru).
+- `src/game/config/fish.ts`: 13 spesies tambahan untuk lima lokasi lain. `src/game/render/themes.ts`: tema visual untuk lima lokasi tambahan.
+- `src/game/world/homeWorld.ts` (+ test): dunia rumah murni — koordinat, spawn, interactable (rumah, toko, Ojek), gerak, kamera.
+- `src/game/input/inputState.ts`: gabungan joystick dan keyboard.
+- `src/game/render/HomeScene.ts`, `drawCharacter.ts`, `drawMotorbike.ts`: scene PixiJS rumah.
+- `src/ui/GameShell.tsx`: pengatur alur. Selalu mulai di rumah (`mode = 'home'`).
+- `src/ui/HomeView.tsx`, `OjekDialog.tsx`, `TravelMenu.tsx` + `LocationPreview.tsx`, `TravelTransition.tsx` + `MotorbikeIcon.tsx`, `FishingView.tsx`, `RumahMenu.tsx`, `EquipmentModal.tsx`, `Joystick.tsx`, `TopHud.tsx`.
+- `GameScreen.tsx` dan `TravelModal.tsx` dihapus.
+
+Admin Mode (sesi ini, belum di-commit pada saat catatan ini ditulis):
+- **Backend** `src/server/`: HTTP server Node (tanpa framework tambahan), router modular (`routes/auth.ts`, `player.ts`, `admin.ts`, `dev.ts`), layanan per domain (`services/`), skema PostgreSQL (`db/schema.ts`).
+- **Akun & sesi**: register dan login (`auth/password.ts` scrypt, `auth/sessions.ts`, `auth/rateLimit.ts`), cookie `ikan_sid` httpOnly, SameSite=Lax, TTL 7 hari, token disimpan sebagai hash SHA-256.
+- **Role** disimpan di `accounts.role` dan dibaca dari DB pada setiap request. Username tidak pernah menentukan akses.
+- **Proteksi**: mutasi memeriksa `Origin` dan `sec-fetch-site`; body dibatasi 16 KB; JSON saja; traversal statis diblokir; mode pemeliharaan.
+- **Admin dashboard** `src/admin/` (terpisah dari Player Mode, dipilih di `src/main.tsx` untuk path `/admin*`): Overview, Player, Fish, Location, Economy, Tournament, Room, Event, Audit Logs, Settings. Gerbang sesi di `AdminRoot.tsx`: anonim → login admin, non-ADMIN → "Akses ditolak", ADMIN → shell.
+- **Dev character** (`routes/dev.ts`): teleport, room-hop, spawn grant, monitor. Hanya ADMIN. Setiap aksi diaudit.
+- **Grant**: spawn dari dev diklaim pemain lewat `/api/player/grants`; idempotent per trip (`grant-<id>`); tidak mengubah koin atau durabilitas joran.
+- **Audit log** untuk aksi sensitif: login admin, ban, role, setting, event, turnamen, ketersediaan lokasi, dan lainnya.
+- **CLI promosi**: `npm run admin:promote -- <username> ADMIN`. Harus dijalankan saat server **berhenti** (lihat Technical Decisions).
+- `npm run dev` menjalankan server API (port 8787) dan Vite (port 5173) bersamaan; Vite memproxy `/api`.
 
 ## In Progress
 
-- Verifikasi visual dan sentuh di browser (scene rumah, joystick, transisi, pemuatan PixiJS per mode).
-- Penyempurnaan visual rumah (dekorasi, perlengkapan, inventaris visual) — belum dikerjakan; saat ini rumah berisi bangunan, toko, pos Ojek, dan pepohonan.
+- Verifikasi alur DEV di dalam game (panel DEV untuk admin, teleport lewat tombol di UI) di browser. Endpoint-nya sudah teruji lewat API; klik-nya belum.
+- Verifikasi Player Mode penuh di browser: login → rumah → Ojek → perjalanan → memancing → pulang. Baru sampai rumah yang terverifikasi.
+- Penyempurnaan visual rumah (dekorasi, perlengkapan, inventaris visual).
 
 ## Pending
 
 - Dekorasi dan perlengkapan rumah yang bisa diatur (Phase 3).
-- Kostum karakter berlapis (slot topi/baju/rambut/aksesori masih placeholder "segera hadir").
+- Kostum karakter berlapis (slot topi/baju/rambut/aksesori masih placeholder).
 - Membuka lima lokasi lain (data sudah ada; perlu balance dan scene visual per lokasi).
-- Backend autoritatif: Colyseus, PostgreSQL, reset harian server-side (Phase 2+).
+- Colyseus dan server autoritatif untuk memancing (saat ini hanya telemetri dan grant yang lewat server; catch dan jual divalidasi shape-nya saja).
+- Reset harian server-side yang lengkap (saat ini WIB dihitung di server untuk statistik dan di klien untuk batas jual).
 - Audio nyata (saat ini placeholder path di `public/audio/`).
+- Supabase / Vercel / Google Drive: belum dipakai. Hanya dinyalakan bila pengguna meminta.
 
 ## Known Issues
 
-- Belum diverifikasi di browser sungguhan; kemungkinan ada masalah tata letak atau sentuhan yang belum terlihat.
-- Scene rumah dan scene memancing dimount ulang saat berpindah mode (sengaja, agar resource Pixi dilepas). Ini bisa terasa sedikit berat di perangkat lemah.
+- Chromium headless tidak memiliki font emoji; ikon di tombol tampil sebagai kotak. Ini masalah lingkungan uji, bukan kode.
+- PGlite mode file hanya satu penulis. Menjalankan `admin:promote` saat server hidup tidak terlihat oleh server (role lama). Solusi: hentikan server dulu.
+- Rate limit login di memori; direset saat server restart.
 - Chunk JavaScript lebih dari 500 kB (peringatan Vite); belum dipecah.
-- `npm audit` melaporkan kerentanan pada dependensi; belum ditinjau.
-- Lima lokasi lain belum bisa dikunjungi (`available: false`); saat ini Ojek menolak pemesanan dan menampilkan "Belum tersedia".
+- `npm audit` melaporkan kerentanan dependensi; belum ditinjau.
+- Lima lokasi lain belum bisa dikunjungi (`available: false`). Admin dapat teleport untuk debugging (lewat `/api/dev/teleport`).
+- Scene rumah dan scene memancing dimount ulang saat berpindah mode (sengaja, agar resource Pixi dilepas).
 
 ## Technical Decisions
 
-- **Hub-and-spoke**: rumah sebagai hub, setiap lokasi memancing adalah scene terpisah. Ojek Pancing adalah satu-satunya penghubung. Tidak ada dunia tanpa batas, sehingga tiap lokasi punya identitas visual sendiri.
-- **Perjalanan gratis** (revisi user). Tidak ada biaya koin atau stamina untuk naik Ojek.
-- **Selalu mulai di rumah**. `GameShell` memulai `mode = 'home'` tanpa membaca lokasi terakhir.
-- **Lokasi belum tersedia** tetap tampil di menu (struktur pemilihan ada) tetapi tidak bisa dipesan.
-- **Pemisahan HUD**: `HomeView` tidak memuat kontrol memancing; `FishingView` tidak memuat joystick.
-- **Kamera mengikuti pemain** di rumah; posisi scene dalam koordinat dunia rumah (`homeWorld.ts`), murni dan teruji.
-- **Input**: joystick sentuh dan keyboard berjalan bersamaan (`inputState.ts`).
-- Logika murni TypeScript di `src/game`, RNG berbasis seed, konfigurasi ekonomi di `src/game/config`, tuning memancing di `fishingMachine.ts`.
-- Reset harian Asia/Jakarta (WIB). Username divalidasi di klien saja; keunikan dan otoritas ditunda ke Phase 2/4.
-- AudioManager placeholder; file hilang diabaikan.
+**Dunia & game (revisi hub-and-spoke)**
+- Rumah sebagai hub, setiap lokasi memancing adalah scene terpisah. Ojek Pancing adalah satu-satunya penghubung.
+- Perjalanan gratis. Lokasi `available: false` tampil tetapi tidak bisa dipesan.
+- Selalu mulai di rumah. Joystick dan keyboard berjalan bersamaan.
+- Logika murni TypeScript di `src/game`, RNG berbasis seed.
+
+**Admin Mode**
+- **Database**: PostgreSQL 17 via `@electric-sql/pglite` (in-process) untuk dev dan tes; database lokal di `.data/pgdata` (di-gitignore). Database produksi tidak disentuh. Tidak ada deployment.
+- **Role server-side**: kolom `accounts.role`, dibaca dari DB setiap request. Admin hanya lewat CLI `admin:promote`. Tidak ada admin berdasarkan nama pengguna.
+- **Sesi**: token acak 32 byte, hash SHA-256 di DB, cookie httpOnly `ikan_sid`, SameSite=Lax.
+- **Password**: scrypt; akun tidak dikenal tetap menjalankan hash dummy agar waktu respons sama.
+- **Mutasi**: wajib lolos pemeriksaan `Origin` / `sec-fetch-site`.
+- **Telemetri klien** divalidasi bentuknya saja dan tidak dianggap otoritatif.
+- **Teleport ke lokasi `available: false`** ditolak 409 untuk pemain. ADMIN boleh (dev bypass), dan setiap pemakaian diaudit.
+- **Public config** (`/api/public/config`) hanya memuat mode pemeliharaan, pendaftaran, pengumuman, ketersediaan lokasi dan ikan, serta event.
+- **Guard ikan**: ikan aktif terakhir di sebuah lokasi tidak bisa dinonaktifkan (409).
+- **Prosedur promosi admin**: (1) hentikan server, (2) `npm run admin:promote -- <username> ADMIN`, (3) jalankan `npm run dev` lagi. Alasannya adalah keterbatasan single-writer PGlite file-mode, sudah diverifikasi.
+- **Dev character** hanya tampil untuk ADMIN di klien; aksinya tetap divalidasi dan diaudit di server.
 
 ## Testing Results
 
-Dijalankan di sandbox pada sesi revisi ini:
-- `npm test` (Vitest): **8 file, 55 tes lulus** (termasuk 9 tes dunia rumah di `homeWorld.test.ts`).
-- `npm run typecheck` (`tsc -b --noEmit`): **bersih**.
-- `npm run build`: **berhasil** (peringatan ukuran chunk).
-- `npm run dev` (Vite): server merespons HTTP 200. Port 5173 sudah dipakai proses lain saat itu; server ini naik di 5174.
+Dijalankan di sandbox (tanggal 29 Desember 2026):
 
-**Belum dilakukan**: pengujian di browser sungguhan (tidak ada browser headless di sandbox; Playwright tidak terpasang dan unduhan browser tidak tersedia). Uji manual yang harus dilakukan: buka game → di rumah → jalan dengan joystick dan keyboard → interaksi Ojek → pesan Empang → animasi → memancing satu lemparan penuh → Pulang → kembali ke rumah.
+**Otomatis**
+- `npx tsc --noEmit -p .`: **bersih** (exit 0).
+- `npx vitest run`: **10 file, 95 tes lulus**. Termasuk `src/server/api.test.ts` (36 tes, PGlite in-memory, HTTP server sungguhan) dan tes dunia rumah, grant, validasi.
+- `npx vite build`: **berhasil** (peringatan ukuran chunk).
+
+**API nyata** (server lokal, akun `Pemain_Uji` PLAYER dan `Admin_Uji` ADMIN lewat CLI)
+- Login dan role dari server; pemain ditolak 403 di endpoint admin dan dev.
+- Presence, grant spawn dan claim (klaim kedua 404), toggle ikan dan lokasi (penutupan Empang ditolak 409).
+- Turnamen dengan leaderboard, event publik, mode pemeliharaan (pemain diblokir, admin tetap bisa), ban (sesi jadi 401) dan unban.
+- Audit log tercatat (23 entri pada pemeriksaan terakhir).
+
+**Browser nyata** (Chromium 131 headless, Playwright, viewport 390×844 mobile untuk pemain dan 1440×900 untuk admin)
+- Pemain: layar masuk tampil; setelah login langsung ke **rumah** (screenshot tersimpan); tidak ada menu DEV; tidak ada tautan admin.
+- Pemain membuka `/admin`: melihat "Akses ditolak", tanpa data admin.
+- Admin: login di `/admin`; dashboard overview menampilkan data nyata (2 akun, 1 admin, turnamen aktif, event, grant tertunda, audit terbaru).
+- Admin: 9 halaman lain (players, fish, locations, economy, tournaments, rooms, events, audit, settings) semua termuat dengan konten, tanpa error halaman.
+
+**Belum diverifikasi di browser**
+- Alur memancing lengkap dari rumah → Ojek → perjalanan → lempar → tarik → pulang, di desktop maupun sentuh.
+- Panel DEV di dalam game sebagai admin (teleport lewat tombol). Endpoint-nya sudah teruji lewat API.
+- Joystick pada layar sentuh.
 
 Tes balance (sebelum revisi): 300 seed, bot pegang-tegangan, joran Bambu Sederhana, cacing, Empang: Mujair, Lele, Nila, Gurami 266/266 tertangkap; Mas Koki 213 tertangkap, 45 line_broken, 8 escaped.
 
 ## Next Tasks
 
-1. Verifikasi di browser: alur rumah → Ojek → perjalanan → memancing → pulang, di desktop dan layar sentuh.
-2. Pastikan joystick dan tombol interaksi nyaman di layar kecil; sesuaikan ukuran dan posisi.
-3. Pecah bundle (dynamic import) atau kurangi ukuran untuk menghilangkan peringatan chunk.
-4. Tinjau `npm audit`.
-5. Tambah dekorasi dan perlengkapan rumah (Phase 3).
+1. Verifikasi browser alur memancing penuh (rumah → Ojek → perjalanan → lempar → tarik → pulang) di desktop dan sentuh.
+2. Verifikasi panel DEV di dalam game untuk admin, dan Player Mode untuk akun PLAYER setelah login.
+3. Pastikan joystick dan tombol interaksi nyaman di layar kecil.
+4. Pindahkan `sessionCookie`/`parseCookie` ke `src/server/http/cookies.ts` (rapikan, opsional).
+5. Tinjau `npm audit` dan pecah bundle (dynamic import).
 6. Buka lokasi kedua (Danau Tenang) dengan scene visual sendiri dan balance.

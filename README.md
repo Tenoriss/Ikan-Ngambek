@@ -4,11 +4,11 @@
 
 Game memancing 2D (mobile-first, desktop didukung). Bahasa utama: Indonesia.
 
-Status: **Phase 1 — Core Gameplay, revisi hub-and-spoke** (berjalan lokal, tanpa server). Lihat [CATATAN.md](CATATAN.md) untuk status lengkap.
+Status: **Phase 1 — revisi hub-and-spoke + Admin Mode awal** (berjalan lokal dengan backend Node dan PostgreSQL via PGlite). Lihat [CATATAN.md](CATATAN.md) untuk status lengkap.
 
 ## Alur bermain
 
-1. Game selalu dibuka di **rumah pemain** (tidak pernah langsung ke arena memancing).
+1. Game selalu dibuka di **rumah pemain** (tidak pernah langsung ke arena memancing). Masuk dengan akun.
 2. Jalan-jalan di sekitar rumah: joystick virtual (mobile) atau WASD / panah (desktop). Kamera mengikuti karakter.
 3. Dekati **Bang Ojek** (pengemudi Ojek Pancing) lalu tekan tombol interaksi (atau E / Enter di desktop).
 4. Pilih lokasi tujuan di menu Ojek. Setiap lokasi punya preview, deskripsi, karakteristik, ikan, rarity, fasilitas, dan harga jual.
@@ -17,24 +17,48 @@ Status: **Phase 1 — Core Gameplay, revisi hub-and-spoke** (berjalan lokal, tan
 
 Saat ini hanya **Empang** yang tersedia. Lima lokasi lain (Danau Tenang, Sungai Deras, Rawa, Waduk Dalam, Laut) sudah punya data dan struktur pemilihan, tetapi ditandai "Belum tersedia".
 
+## Admin Mode
+
+Dashboard admin ada di `/admin` dan terpisah dari game, tetapi memakai backend dan database yang sama.
+
+- Role **hanya** ditentukan server dari kolom `accounts.role`. Username, query parameter, localStorage, dan data frontend tidak memberi akses.
+- Pemain biasa (PLAYER) yang membuka `/admin` melihat "Akses ditolak", dan endpoint admin menjawab 403.
+- Admin dibuat lewat CLI, dengan **server dihentikan dulu**:
+
+```bash
+# 1. hentikan server (Ctrl+C pada `npm run dev`)
+npm run admin:promote -- <username> ADMIN
+npm run dev
+```
+
+- Sisi game untuk ADMIN: panel **Karakter DEV** (teleport, room-hop, spawn grant, monitor). Hanya tampil untuk ADMIN. Semua aksi divalidasi server dan dicatat di Audit Logs.
+- Dashboard: Overview, Player, Fish, Location, Economy, Tournament, Room, Event, Audit Logs, System Settings.
+
 ## Menjalankan
 
 Prasyarat: Node.js 22+ dan npm.
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173 (dapat diakses dari jaringan lokal)
+npm run dev        # API di :8787, game + admin di http://localhost:5173
 ```
+
+`npm run dev` menjalankan server API (`scripts/dev.mjs`) dan Vite bersamaan. Vite memproxy `/api` ke server. Data lokal disimpan di `.data/` (di-gitignore).
 
 Perintah lain:
 
 | Perintah | Fungsi |
 | --- | --- |
-| `npm run dev` | Server pengembangan Vite |
-| `npm run build` | Type-check (`tsc -b`) lalu build produksi ke `dist/` |
+| `npm run dev` | Server API + Vite (game dan admin) |
+| `npm run dev:client` | Vite saja |
+| `npm run server` | Server API saja |
+| `npm run admin:promote -- <user> ADMIN` | Promosi role (server harus berhenti) |
+| `npm run build` | Type-check lalu build produksi ke `dist/` |
 | `npm run preview` | Menjalankan hasil build |
 | `npm run typecheck` | Type-check saja |
 | `npm test` | Unit & integrasi test (Vitest) |
+
+Variabel lingkungan (opsional): `PORT`, `IKAN_DB_PATH`, `IKAN_DIST_DIR`, `COOKIE_SECURE`, `IKAN_API_TARGET`. Lihat `src/server/config.ts`. Tidak ada kredensial di kode.
 
 ## Kontrol
 
@@ -47,5 +71,8 @@ Perintah lain:
 ## Struktur kode (ringkas)
 
 - `src/game/` — logika murni tanpa React: konfigurasi (`config/`), memancing (`fishing/`), dunia rumah (`world/`), input (`input/`), state & penyimpanan (`state/`), render PixiJS (`render/`).
-- `src/ui/` — komponen React: `GameShell` (alur rumah/memancing/perjalanan), `HomeView`, `FishingView`, `TravelMenu`, `TravelTransition`, dll.
+- `src/ui/` — komponen React untuk game: `GameShell`, `HomeView`, `FishingView`, `TravelMenu`, `TravelTransition`, `DevPanel`, `AuthScreen`, dll.
+- `src/admin/` — dashboard admin (`AdminRoot`, `AdminShell`, `pages/`).
+- `src/server/` — backend: `http/` (router, validasi, error), `routes/` (auth, player, admin, dev), `services/` (per domain), `auth/` (password, sesi, rate limit), `db/` (PGlite, skema), `cli/promote.ts`.
+- `src/shared/contracts.ts` — kontrak tipe dan konstanta yang dipakai klien dan server.
 - Dokumentasi tambahan: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/UI.md](docs/UI.md), [docs/ASSETS.md](docs/ASSETS.md).

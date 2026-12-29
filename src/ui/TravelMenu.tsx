@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Modal } from './Modal';
 import { LOCATIONS, LOCATION_ORDER } from '../game/config/locations';
+import { isLocationAvailable } from '../game/config/runtimeOverrides';
 import { FISH_SPECIES } from '../game/config/fish';
 import { RARITIES, RARITY_ORDER } from '../game/config/rarity';
 import type { LocationId } from '../game/types';
@@ -17,7 +18,8 @@ export function TravelMenu({ current, onOrder, onClose }: { current: LocationId;
   const loc = LOCATIONS[selected];
   const fish = FISH_SPECIES.filter((f) => f.locations.includes(selected)).sort((a, b) => RARITY_ORDER.indexOf(a.rarity) - RARITY_ORDER.indexOf(b.rarity));
   const rarityMix = RARITY_ORDER.map((r) => ({ r, n: fish.filter((f) => f.rarity === r).length })).filter((x) => x.n > 0);
-  const canOrder = loc.available && selected !== current;
+  const open = (id: LocationId) => isLocationAvailable(id);
+  const canOrder = open(selected) && selected !== current;
 
   return (
     <Modal title="Ojek Pancing — Pilih Lokasi" onClose={onClose} wide>
@@ -30,18 +32,19 @@ export function TravelMenu({ current, onOrder, onClose }: { current: LocationId;
         <ul className="location-cards" aria-label="Daftar lokasi">
           {LOCATION_ORDER.map((id) => {
             const l = LOCATIONS[id];
+            const isOpen = open(id);
             return (
               <li key={id}>
                 <button
                   type="button"
-                  className={`loc-card ${selected === id ? 'on' : ''} ${l.available ? '' : 'locked'}`}
+                  className={`loc-card ${selected === id ? 'on' : ''} ${isOpen ? '' : 'locked'}`}
                   onClick={() => setSelected(id)}
                   aria-pressed={selected === id}
                 >
-                  <LocationPreview id={id} locked={!l.available} />
+                  <LocationPreview id={id} locked={!isOpen} />
                   <span className="loc-card-name">{l.name}</span>
                   <span className="loc-card-meta">
-                    {l.available ? (id === current ? 'Kamu di sini' : 'Tersedia') : 'Belum tersedia'}
+                    {isOpen ? (id === current ? 'Kamu di sini' : 'Tersedia') : 'Belum tersedia'}
                   </span>
                 </button>
               </li>
@@ -52,7 +55,7 @@ export function TravelMenu({ current, onOrder, onClose }: { current: LocationId;
         <article className="loc-detail" aria-live="polite">
           <h3>{loc.name}</h3>
           <p className="loc-tagline">{loc.tagline}</p>
-          <LocationPreview id={loc.id} locked={!loc.available} />
+          <LocationPreview id={loc.id} locked={!open(loc.id)} />
           <p>{loc.description}</p>
 
           <div className="detail-grid">
@@ -96,10 +99,10 @@ export function TravelMenu({ current, onOrder, onClose }: { current: LocationId;
           </ul>
 
           <div className="order-bar">
-            {!loc.available && <span className="muted">Lokasi ini belum bisa dikunjungi.</span>}
-            {loc.available && selected === current && <span className="muted">Kamu sudah berada di sini.</span>}
+            {!open(selected) && <span className="muted">Lokasi ini belum bisa dikunjungi.</span>}
+            {open(selected) && selected === current && <span className="muted">Kamu sudah berada di sini.</span>}
             <button type="button" className="btn btn-primary btn-large" disabled={!canOrder} onClick={() => onOrder(selected)}>
-              {!loc.available ? 'Belum tersedia' : selected === current ? 'Sudah di sini' : `Pesan ke ${loc.name}`}
+              {!open(selected) ? 'Belum tersedia' : selected === current ? 'Sudah di sini' : `Pesan ke ${loc.name}`}
             </button>
           </div>
         </article>

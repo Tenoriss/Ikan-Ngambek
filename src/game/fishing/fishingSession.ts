@@ -1,5 +1,6 @@
 import { BAITS, RODS } from '../config/equipment';
 import { LOCATIONS } from '../config/locations';
+import { isFishEnabled, isLocationAvailable } from '../config/runtimeOverrides';
 import { FISH_SPECIES } from '../config/fish';
 import type { CatchResult, FishSpecies, LocationId } from '../types';
 import type { Rng } from '../core/rng';
@@ -84,7 +85,7 @@ export class FishingSession {
   castBlocker(state: PlayerState): string | null {
     if (this.phase !== 'idle') return 'Sedang memancing';
     const location = LOCATIONS[this.locationId];
-    if (!location.available) return 'Lokasi ini belum tersedia';
+    if (!isLocationAvailable(this.locationId)) return 'Lokasi ini belum tersedia';
     if (state.rodDurability <= 0) return 'Joran rusak. Perbaiki atau ganti joran.';
     if (state.stamina < location.staminaCost) return 'Stamina habis. Istirahat sebentar atau makan sesuatu.';
     if ((state.baits[this.pickBaitId(state)] ?? 0) <= 0) return 'Umpan habis. Gali cacing atau beli umpan di toko.';
@@ -103,7 +104,7 @@ export class FishingSession {
       rod: RODS[state.rodId],
       bait: BAITS[this.pickBaitId(state)],
       rng: this.deps.rng,
-      fishPool: this.deps.fishPool,
+      fishPool: this.deps.fishPool.filter((f) => isFishEnabled(f.id)),
     });
     this.machine.beginCast();
     this.deps.onEvent({ type: 'cast_started' });

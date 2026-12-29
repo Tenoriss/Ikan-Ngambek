@@ -6,3 +6,6 @@ coverage
 .env.*
 !.env.example
 *.tsbuildinfo
+
+# Data lokal server (PGlite)
+.data/

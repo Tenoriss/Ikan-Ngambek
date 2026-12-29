@@ -1,5 +1,5 @@
 import { BAITS } from './config/equipment';
-import { LOCATIONS } from './config/locations';
+import { isLocationAvailable } from './config/runtimeOverrides';
 import type { CatchResult, LocationId } from './types';
 import { FishingSession, type SessionEvent } from './fishing/fishingSession';
 import type { FishingInput } from './fishing/fishingMachine';
@@ -174,8 +174,14 @@ export class GameController {
     this.store.set(claimFreeWorms(this.store.getState(), this.now()));
   }
 
+  /** DEV only: pindah lokasi tanpa cek ketersediaan. Pemanggil wajib sudah mendapat izin dari server. */
+  teleport(locationId: LocationId): void {
+    this.session.setLocation(locationId);
+    this.emit();
+  }
+
   travel(locationId: LocationId): void {
-    if (!LOCATIONS[locationId].available) throw new Error('Lokasi ini belum tersedia');
+    if (!isLocationAvailable(locationId)) throw new Error('Lokasi ini belum tersedia');
     this.session.setLocation(locationId);
     this.emit();
   }

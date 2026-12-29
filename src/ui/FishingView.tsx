@@ -12,7 +12,7 @@ import { CastMeter, ReelMeter } from './Meters';
 import { CatchModal } from './CatchModal';
 import { TopHud } from './TopHud';
 
-export type FishingPanel = 'tas' | 'fishdex' | 'karakter' | 'settings';
+export type FishingPanel = 'tas' | 'fishdex' | 'karakter' | 'settings' | 'dev';
 
 const HINTS: Record<string, string> = {
   idle: 'Tahan LEMPAR, lalu lepas saat jarum di zona emas.',
@@ -32,9 +32,11 @@ export function FishingView({
   onOpen,
   onGoHome,
   onSettings,
+  isDev = false,
 }: {
   controller: GameController;
   store: GameStore;
+  isDev?: boolean;
   onOpen: (panel: FishingPanel) => void;
   onGoHome: () => void;
   onSettings: () => void;
@@ -104,6 +106,12 @@ export function FishingView({
           <span className="nav-icon">🎣</span>
           <span>Perlengkapan</span>
         </button>
+        {isDev && (
+          <button type="button" className="nav-btn nav-dev" onClick={() => onOpen('dev')}>
+            <span className="nav-icon">🛠️</span>
+            <span>DEV</span>
+          </button>
+        )}
         <button type="button" className="nav-btn" onClick={onGoHome} disabled={busy} title={busy ? 'Selesaikan memancing dulu' : 'Pulang naik ojek'}>
           <span className="nav-icon">🛵</span>
           <span>Pulang</span>

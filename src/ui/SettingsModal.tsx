@@ -2,7 +2,17 @@ import { useState } from 'react';
 import { Modal } from './Modal';
 import { useAudio } from './audioContext';
 
-export function SettingsModal({ onReset, onClose }: { onReset: () => void; onClose: () => void }) {
+export function SettingsModal({
+  username,
+  onReset,
+  onLogout,
+  onClose,
+}: {
+  username: string;
+  onReset: () => void;
+  onLogout: () => void;
+  onClose: () => void;
+}) {
   const audio = useAudio();
   const [settings, setSettings] = useState(() => audio.getSettings());
   const [confirmReset, setConfirmReset] = useState(false);
@@ -26,9 +36,14 @@ export function SettingsModal({ onReset, onClose }: { onReset: () => void; onClo
           <input type="range" min={0} max={1} step={0.05} value={settings.musicVolume} onChange={(e) => update({ musicVolume: Number(e.target.value) })} />
         </label>
       </section>
+      <section className="account-zone">
+        <h3>Akun</h3>
+        <p className="muted">Masuk sebagai <strong>{username}</strong>.</p>
+        <button type="button" className="btn" onClick={onLogout}>Keluar dari akun</button>
+      </section>
       <section className="danger-zone">
         <h3>Data lokal</h3>
-        <p className="muted">Menghapus progres di perangkat ini secara permanen (koin, ikan, Fishdex).</p>
+        <p className="muted">Menghapus progres akun ini di perangkat ini secara permanen (koin, ikan, Fishdex).</p>
         {confirmReset ? (
           <div className="row-gap">
             <button type="button" className="btn btn-danger" onClick={onReset}>Ya, hapus progres</button>

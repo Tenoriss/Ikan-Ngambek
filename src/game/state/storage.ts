@@ -20,6 +20,11 @@ export function loadState(storage: KeyValueStorage, key = SAVE_KEY): PlayerState
   }
 }
 
+/** Save per akun: satu perangkat bisa dipakai beberapa akun tanpa saling menimpa. */
+export function saveKeyFor(username: string): string {
+  return `${SAVE_KEY}:${username.toLowerCase()}`;
+}
+
 export function saveState(storage: KeyValueStorage, state: PlayerState, key = SAVE_KEY): void {
   storage.setItem(key, JSON.stringify(state));
 }
