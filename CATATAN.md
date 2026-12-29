@@ -4,7 +4,7 @@ Catatan utama pengembangan. Diperbarui setiap menyelesaikan bagian penting.
 
 ## Current Phase
 
-**Phase 1 (revisi hub-and-spoke) + Admin Mode awal.** Dunia rumah dan alur Ojek sudah ada. Backend lokal dengan login, role server-side, dan dashboard admin sudah berjalan dan diuji lewat API serta browser (Chromium headless). Verifikasi alur **DEV di dalam game sebagai admin** di browser belum dilakukan.
+**Phase 1 (revisi hub-and-spoke) + Siklus siang/malam + Admin Mode awal.** Dunia rumah, alur Ojek, dan siklus waktu sudah ada. Backend lokal dengan login, role server-side, dan dashboard admin sudah berjalan dan diuji lewat API serta browser (Chromium headless). Verifikasi alur **DEV di dalam game sebagai admin** di browser belum dilakukan.
 
 ## Completed
 
@@ -17,6 +17,14 @@ Sistem memancing (dipertahankan dari Phase 1 awal):
 - Rarity Common–Mythical. Inventory/Tas (kapasitas 20, urutan, jual satu/banyak). Fishdex. Stamina. Umpan. Joran (ketahanan).
 - Ekonomi: koin awal 100, batas jual 60 Coins/hari (reset WIB), ledger, penemuan pertama, bonus rekor.
 - Pengaturan (suara, hapus progres dengan konfirmasi), audio manager placeholder.
+
+Siklus siang/malam (commit `45bfd08`):
+- Stamina terkuras saat berjalan di rumah (`ECONOMY.walkStaminaPerSecond = 1`, dikirim tiap 0,5 detik dari `HomeScene`). Stamina habis membatasi memancing dan memberi hint untuk pulang dan tidur.
+- Tombol **Tidur di kasur** di menu rumah: stamina penuh, waktu kembali ke siang (`sleepThrough`).
+- Waktu disimpan di `PlayerState.clock` (`'day' | 'night'`). Save lama tanpa field ini dianggap siang.
+- Pilihan **Siang / Malam** di menu Ojek saat berangkat. Waktu berlaku untuk rumah dan lokasi memancing sampai pemain tidur.
+- Mode malam: lapisan gelap di rumah dan empang, senter di perahu (`PondScene.drawNight`). Ikan malam tampil "Unknown" dengan tarikan "?" di panel tarik. Kumpulan ikan dan aturan gigitan sama dengan siang.
+- Tes: `src/game/state/timeAndStamina.test.ts`.
 
 Revisi hub-and-spoke (commit `8f0ec39`):
 - `src/game/config/locations.ts`: enam lokasi lengkap (nama, tagline, deskripsi, karakteristik, kesulitan 1–5, fasilitas, pengali harga jual, waktu gigit, biaya stamina, `available`). Hanya Empang yang tersedia. `LOCATION_ORDER` diekspor.
@@ -43,7 +51,7 @@ Admin Mode (sesi ini, belum di-commit pada saat catatan ini ditulis):
 ## In Progress
 
 - Verifikasi alur DEV di dalam game (panel DEV untuk admin, teleport lewat tombol di UI) di browser. Endpoint-nya sudah teruji lewat API; klik-nya belum.
-- Verifikasi Player Mode penuh di browser: login → rumah → Ojek → perjalanan → memancing → pulang. Baru sampai rumah yang terverifikasi.
+- Verifikasi Player Mode penuh di browser pada siang hari dengan tangkapan nyata (kartu, Fishdex).
 - Penyempurnaan visual rumah (dekorasi, perlengkapan, inventaris visual).
 
 ## Pending
@@ -63,6 +71,9 @@ Admin Mode (sesi ini, belum di-commit pada saat catatan ini ditulis):
 - Rate limit login di memori; direset saat server restart.
 - Chunk JavaScript lebih dari 500 kB (peringatan Vite); belum dipecah.
 - `npm audit` melaporkan kerentanan dependensi; belum ditinjau.
+- Akun uji belum punya ikan di Fishdex, sehingga kartu dan Fishdex dengan preview ikan belum dilihat dengan data nyata.
+- Ikan malam "Unknown" hanya diverifikasi di tampilan panel tarik, belum pada saat gigitan nyata.
+- Stamina di HUD bisa tampak tidak berubah selama beberapa detik pertama karena sinkronisasi 0,5 detik.
 - Lima lokasi lain belum bisa dikunjungi (`available: false`). Admin dapat teleport untuk debugging (lewat `/api/dev/teleport`).
 - Scene rumah dan scene memancing dimount ulang saat berpindah mode (sengaja, agar resource Pixi dilepas).
 
@@ -73,6 +84,13 @@ Admin Mode (sesi ini, belum di-commit pada saat catatan ini ditulis):
 - Perjalanan gratis. Lokasi `available: false` tampil tetapi tidak bisa dipesan.
 - Selalu mulai di rumah. Joystick dan keyboard berjalan bersamaan.
 - Logika murni TypeScript di `src/game`, RNG berbasis seed.
+
+**Siklus waktu (malam)**
+- Stamina hanya terkuras saat berjalan dan memancing. Tidur adalah satu-satunya cara memulihkan stamina penuh dan kembali ke siang.
+- Waktu dipilih saat berangkat dengan Ojek (bukan di rumah), supaya malam adalah pilihan memancing yang disengaja.
+- Malam tidak mengubah kumpulan ikan atau peluang gigitan. Ikan malam hanya disamarkan sebagai "Unknown" dan dianggap berbahaya untuk semua, sesuai permintaan.
+- Penyamaran hanya di klien. Hasil tangkapan tetap ditentukan oleh logika murni di `src/game`. Ini tidak dianggap otoritatif sampai server autoritatif untuk memancing dibangun.
+- Tuning tegangan dan aturan putus senar tidak diubah pada fitur ini.
 
 **Admin Mode**
 - **Database**: PostgreSQL 17 via `@electric-sql/pglite` (in-process) untuk dev dan tes; database lokal di `.data/pgdata` (di-gitignore). Database produksi tidak disentuh. Tidak ada deployment.
@@ -93,7 +111,7 @@ Dijalankan di sandbox (tanggal 29 Desember 2026):
 
 **Otomatis**
 - `npx tsc --noEmit -p .`: **bersih** (exit 0).
-- `npx vitest run`: **10 file, 95 tes lulus**. Termasuk `src/server/api.test.ts` (36 tes, PGlite in-memory, HTTP server sungguhan) dan tes dunia rumah, grant, validasi.
+- `npx vitest run`: **11 file, 100 tes lulus**. Termasuk `src/server/api.test.ts` (PGlite in-memory, HTTP server sungguhan), tes dunia rumah, grant, validasi, dan waktu/stamina.
 - `npx vite build`: **berhasil** (peringatan ukuran chunk).
 
 **API nyata** (server lokal, akun `Pemain_Uji` PLAYER dan `Admin_Uji` ADMIN lewat CLI)
@@ -108,8 +126,14 @@ Dijalankan di sandbox (tanggal 29 Desember 2026):
 - Admin: login di `/admin`; dashboard overview menampilkan data nyata (2 akun, 1 admin, turnamen aktif, event, grant tertunda, audit terbaru).
 - Admin: 9 halaman lain (players, fish, locations, economy, tournaments, rooms, events, audit, settings) semua termuat dengan konten, tanpa error halaman.
 
+**Siklus malam (browser, Chromium headless, 1280×800)**
+- Stamina turun saat berjalan (penyimpanan 99,1 dan HUD 99 setelah 6 detik).
+- Tombol Tidur: stamina 100, waktu kembali siang.
+- Ojek → dialog → menu → pilih Malam → pesan Empang → memancing malam (senter, layar gelap) → Pulang → rumah.
+- Screenshot: `/tmp/shots/ojek-night.png`, `/tmp/shots/night-arrive.png`.
+
 **Belum diverifikasi di browser**
-- Alur memancing lengkap dari rumah → Ojek → perjalanan → lempar → tarik → pulang, di desktop maupun sentuh.
+- Alur memancing lengkap dengan tangkapan (gigitan sampai kartu hasil) pada siang dan malam, di desktop maupun sentuh.
 - Panel DEV di dalam game sebagai admin (teleport lewat tombol). Endpoint-nya sudah teruji lewat API.
 - Joystick pada layar sentuh.
 

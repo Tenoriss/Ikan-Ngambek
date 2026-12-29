@@ -15,6 +15,12 @@ Status: **Phase 1 — revisi hub-and-spoke + Admin Mode awal** (berjalan lokal d
 5. Perjalanan **gratis**; animasi motor berjalan, lalu kamu tiba di lokasi dan bisa memancing.
 6. Di lokasi memancing: lempar, tunggu gigitan, tarik (reeling), dan lihat hasil. Tombol **Pulang** membawa kembali ke rumah lewat Ojek.
 
+### Siang dan malam
+
+- Stamina terkuras saat berjalan dan memancing. Saat habis, pulang dan **tidur di kasur** (menu rumah) untuk memulihkan stamina penuh dan kembali ke siang.
+- Di menu Ojek, pilih **Siang** atau **Malam** saat berangkat. Malam mengubah seluruh suasana: layar gelap, senter di perahu.
+- Ikan malam tampil sebagai **"Unknown"** dan dianggap berbahaya. Ikan biasa tetap bisa didapat seperti siang.
+
 Saat ini hanya **Empang** yang tersedia. Lima lokasi lain (Danau Tenang, Sungai Deras, Rawa, Waduk Dalam, Laut) sudah punya data dan struktur pemilihan, tetapi ditandai "Belum tersedia".
 
 ## Admin Mode
