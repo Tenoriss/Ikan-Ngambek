@@ -6,7 +6,7 @@ import { SAVE_KEY, getBrowserStorage, loadState, saveState, type KeyValueStorage
 import { wibDayKey } from './game/state/dayKey';
 import { AudioManager, AUDIO_SETTINGS_KEY, loadAudioSettings, type AudioSettings } from './audio/audioManager';
 import { LoginScreen } from './ui/LoginScreen';
-import { GameScreen } from './ui/GameScreen';
+import { GameShell } from './ui/GameShell';
 import { AudioContext } from './ui/audioContext';
 
 interface Session {
@@ -77,7 +77,7 @@ export function App() {
         </div>
       )}
       {session ? (
-        <GameScreen controller={session.controller} store={session.store} onReset={resetSave} />
+        <GameShell controller={session.controller} store={session.store} onReset={resetSave} />
       ) : (
         <LoginScreen onStart={start} />
       )}

@@ -42,10 +42,22 @@ export interface FishSpecies {
   traits: string[];
 }
 
+export interface LocationFacility {
+  name: string;
+  available: boolean;
+}
+
 export interface LocationConfig {
   id: LocationId;
   name: string;
   tagline: string;
+  /** Longer description shown in the Ojek Pancing menu. */
+  description: string;
+  /** Environment traits, e.g. "Air tenang". */
+  characteristics: string[];
+  /** 1 (mudah) – 5 (sulit). Shown as stars. */
+  difficulty: number;
+  facilities: LocationFacility[];
   /** Multiplier applied to fish value sold at this location. */
   priceMultiplier: number;
   /** Min/max seconds a bobber waits before a bite (before bait modifiers). */

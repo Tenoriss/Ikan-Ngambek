@@ -1,0 +1,360 @@
+import { Application, Container, Graphics, Text } from 'pixi.js';
+import { HOME_INTERACTABLES, HOME_WORLD, cameraOffsetX, nearestInteractable, stepPlayer, type InteractableId, type Vec2 } from '../world/homeWorld';
+import { drawCharacter, PLAYER_PALETTE, type CharacterPalette } from './drawCharacter';
+import { drawMotorbike } from './drawMotorbike';
+
+/**
+ * Home hub scene. Side-on 2.5D village: the player's house, a shop stall, and the Ojek Pancing post.
+ * World coordinates are defined in homeWorld.ts. This class draws and advances the player's walk;
+ * game state (coins, stamina, panels) lives outside.
+ */
+
+const OJEK_PALETTE: CharacterPalette = { shirt: 0x2e7d32, shirtDark: 0x1b5e20, hat: 0xd64545, hatBand: 0x7a1d1d, pants: 0x37474f, hair: 0x1d1d1d };
+const SHOP_PALETTE: CharacterPalette = { shirt: 0x3d7fd1, shirtDark: 0x2a5c99, hat: 0xf5f0e1, hatBand: 0xd64545, pants: 0x4a3a2a, hair: 0x5a3a20 };
+
+/** Deterministic pseudo-random so decorations stay in the same place between sessions. */
+function seeded(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
+export interface HomeSceneOptions {
+  username: string;
+  /** Returns the current movement axis (joystick + keyboard). */
+  input: () => Vec2;
+  onNearbyChange: (id: InteractableId | null) => void;
+}
+
+export class HomeScene {
+  private app: Application | null = null;
+  private destroyed = false;
+  private readonly world = new Container();
+  private readonly sky = new Graphics();
+  private readonly staticGfx = new Graphics();
+  private readonly labels = new Container();
+  private readonly player = new Container();
+  private readonly playerBody = new Graphics();
+  private readonly playerRod = new Graphics();
+  private readonly npcShop = new Container();
+  private readonly npcShopBody = new Graphics();
+  private readonly npcShopRod = new Graphics();
+  private readonly npcOjek = new Container();
+  private readonly npcOjekBody = new Graphics();
+  private readonly npcOjekRod = new Graphics();
+  private readonly motor = new Graphics();
+  private readonly dyn = new Graphics();
+  private readonly clouds = new Graphics();
+  private time = 0;
+  private w = 0;
+  private h = 0;
+  private scale = 1;
+  private pos: Vec2 = { x: HOME_WORLD.spawnDoor.x, y: HOME_WORLD.spawnDoor.y };
+  private facing: 1 | -1 = 1;
+  private walkPhase = 0;
+  private moving = false;
+  private nearest: InteractableId | null = null;
+  private butterflies: { baseX: number; baseY: number; phase: number; color: number }[] = [];
+
+  constructor(private readonly opts: HomeSceneOptions) {}
+
+  /** Places the player (used on first load and after returning from fishing). */
+  setSpawn(p: { x: number; y: number; facing: 1 | -1 }): void {
+    this.pos = { x: p.x, y: p.y };
+    this.facing = p.facing;
+  }
+
+  async mount(container: HTMLElement): Promise<void> {
+    const app = new Application();
+    await app.init({
+      resizeTo: container,
+      backgroundColor: 0x9fdcf0,
+      antialias: true,
+      resolution: Math.min(window.devicePixelRatio || 1, 2),
+      autoDensity: true,
+      preference: 'webgl',
+    });
+    if (this.destroyed) {
+      app.destroy(true, { children: true });
+      return;
+    }
+    this.app = app;
+    container.appendChild(app.canvas);
+    app.canvas.style.touchAction = 'none';
+
+    this.buildWorld();
+    this.player.addChild(this.playerBody, this.playerRod);
+    this.npcShop.addChild(this.npcShopBody, this.npcShopRod);
+    this.npcOjek.addChild(this.npcOjekBody, this.npcOjekRod);
+    this.world.addChild(this.staticGfx, this.labels, this.motor, this.npcShop, this.npcOjek, this.dyn, this.player);
+    app.stage.addChild(this.sky, this.clouds, this.world);
+
+    app.ticker.add((t) => this.frame(t.deltaMS / 1000));
+    this.relayout();
+    app.renderer.on('resize', () => this.relayout());
+  }
+
+  destroy(): void {
+    this.destroyed = true;
+    this.app?.destroy(true, { children: true });
+    this.app = null;
+  }
+
+  private relayout(): void {
+    if (!this.app) return;
+    this.w = this.app.screen.width;
+    this.h = this.app.screen.height;
+    this.scale = Math.min(1.4, Math.max(0.7, Math.min(this.w / 520, this.h / 640)));
+    this.drawSky();
+  }
+
+  // ---- static drawing -------------------------------------------------------
+
+  private drawSky(): void {
+    const g = this.sky;
+    g.clear();
+    const top = 0xa6e0f5;
+    const bottom = 0xe9f8e0;
+    const bands = 20;
+    for (let i = 0; i < bands; i++) {
+      const t = i / bands;
+      const c = mix(top, bottom, t);
+      g.rect(0, (this.h * i) / bands, this.w, this.h / bands + 1).fill(c);
+    }
+    g.circle(this.w * 0.85, this.h * 0.14, Math.max(22, this.w * 0.07)).fill({ color: 0xfff3b0, alpha: 0.95 });
+  }
+
+  private buildWorld(): void {
+    const g = this.staticGfx;
+    const W = HOME_WORLD.width;
+    const rnd = seeded(7);
+
+    // Far hills
+    g.poly([0, 330, 260, 240, 520, 310, 820, 220, 1120, 300, 1460, 230, 1800, 300, 2100, 250, 2400, 320, 2400, 420, 0, 420]).fill(0x8fc98a);
+    g.poly([0, 370, 380, 310, 700, 370, 1000, 300, 1400, 380, 1800, 320, 2200, 370, 2400, 340, 2400, 430, 0, 430]).fill(0x6fb06a);
+
+    // Grass field and dirt road
+    g.rect(0, 380, W, 240).fill(0x7cb85a);
+    for (let x = 0; x < W; x += 40) g.rect(x + rnd() * 20, 392 + rnd() * 60, 14, 4).fill({ color: 0x5f9a48, alpha: 0.7 });
+    g.rect(0, 478, W, 96).fill(0xd9b27c);
+    g.rect(0, 478, W, 4).fill(0xb98f57);
+    g.rect(0, 570, W, 6).fill(0xb98f57);
+    for (let x = 0; x < W; x += 26) g.circle(x + rnd() * 18, 490 + rnd() * 70, 2 + rnd() * 2).fill({ color: 0xc49a62, alpha: 0.8 });
+
+    // Trees (drawn behind everything at the back)
+    for (const tx of [60, 1150, 1900, 2250, 2360]) {
+      g.rect(tx - 8, 330, 16, 70).fill(0x7a4d2a);
+      g.circle(tx, 300, 50).fill(0x3f8f3a);
+      g.circle(tx - 26, 320, 34).fill(0x2f7a32);
+      g.circle(tx + 28, 322, 32).fill(0x367f36);
+    }
+
+    // Bushes and rocks
+    for (const [bx, by] of [[660, 470], [1300, 470], [1820, 470], [2060, 470]]) {
+      g.circle(bx, by, 22).fill(0x3d8a3a);
+      g.circle(bx + 20, by + 4, 16).fill(0x4a9a44);
+    }
+    for (const [rx, ry] of [[1240, 556], [2150, 552]]) g.ellipse(rx, ry, 18, 9).fill(0x9a9080);
+
+    // Flowers along the grass
+    const colors = [0xff6b8a, 0xffd23f, 0xffffff, 0xb388ff];
+    for (let i = 0; i < 90; i++) {
+      const fx = rnd() * W;
+      const fy = 385 + rnd() * 80;
+      if (fy > 470 && fy < 480) continue;
+      g.moveTo(fx, fy).lineTo(fx, fy + 7).stroke({ width: 1.5, color: 0x3f7a30 });
+      g.circle(fx, fy, 3).fill(colors[i % colors.length]);
+    }
+
+    // Fence segment near the garden
+    for (let x = 640; x < 900; x += 40) {
+      g.rect(x, 430, 8, 50).fill(0xf0e0c0);
+      g.rect(x - 4, 434, 48, 6).fill(0xe2cfa6);
+    }
+    this.drawHouse(g);
+    this.drawStall(g);
+    this.drawOjekPost(g);
+
+    // Lamp posts
+    for (const lx of [820, 2000]) {
+      g.rect(lx, 380, 6, 100).fill(0x3a3a3a);
+      g.circle(lx + 3, 376, 9).fill(0xfff1a8);
+    }
+
+    // Text labels (world space)
+    this.addLabel('TOKO PANCING', 1000, 418, 15, 0xffffff);
+    this.addLabel('OJEK PANCING', 1600, 330, 15, 0xffffff);
+    this.addLabel('Rumah ' + this.opts.username, 430, 345, 14, 0x3b2418);
+
+    // Butterflies (animated in frame)
+    for (let i = 0; i < 4; i++) this.butterflies.push({ baseX: 300 + i * 500, baseY: 380 + rnd() * 40, phase: rnd() * 6, color: [0xff9ad5, 0xffe066, 0x9ad5ff, 0xffb3e6][i] });
+  }
+
+  private addLabel(text: string, x: number, y: number, size: number, fill: number): void {
+    const t = new Text({ text, style: { fontFamily: 'Trebuchet MS, Segoe UI, sans-serif', fontSize: size, fill, fontWeight: '900', stroke: { color: 0x1f2d3a, width: 3 } } });
+    t.anchor.set(0.5);
+    t.position.set(x, y);
+    this.labels.addChild(t);
+  }
+
+  private drawHouse(g: Graphics): void {
+    // Walls (cream planks), roof (red tiles), chimney
+    g.rect(260, 300, 340, 220).fill(0xf5deb3);
+    for (let y = 310; y < 520; y += 18) g.rect(260, y, 340, 2).fill({ color: 0xd9b98a, alpha: 0.8 });
+    g.rect(262, 512, 336, 8).fill(0xc9a77a);
+    g.poly([236, 306, 430, 170, 624, 306]).fill(0xc0392b);
+    g.poly([236, 306, 430, 170, 430, 186, 254, 306]).fill({ color: 0xa02d22, alpha: 0.6 });
+    for (let r = 0; r < 4; r++) {
+      for (let c = -r; c <= r; c++) g.circle(430 + c * 26 + (r % 2) * 13, 240 + r * 18, 8).fill({ color: 0xa02d22, alpha: 0.55 });
+    }
+    g.rect(520, 196, 36, 70).fill(0x8d4e3a);
+    g.rect(516, 192, 44, 8).fill(0x6b3a2a);
+    // Windows with warm light and flower boxes
+    for (const wx of [292, 496]) {
+      g.rect(wx - 4, 366, 92, 78).fill(0x6b4226);
+      g.rect(wx, 370, 84, 70).fill(0xffe38a);
+      g.rect(wx + 40, 370, 4, 70).fill(0x6b4226);
+      g.rect(wx, 404, 84, 4).fill(0x6b4226);
+      g.rect(wx - 6, 446, 96, 8).fill(0x8a5a30);
+      for (let f = 0; f < 4; f++) g.circle(wx + 8 + f * 22, 440, 5).fill([0xff6b8a, 0xffd23f][f % 2]);
+    }
+    // Door, knob, step
+    g.rect(396, 420, 68, 92).fill(0x6b4226);
+    g.rect(402, 426, 56, 86).fill(0x8a5a30);
+    g.circle(446, 472, 4).fill(0xffd23f);
+    g.rect(386, 512, 88, 10).fill(0xa8a090);
+    // Mailbox
+    g.rect(676, 440, 6, 70).fill(0x5a4030);
+    g.roundRect(664, 414, 30, 26, 6).fill(0x3d7fd1);
+    g.rect(664, 428, 30, 3).fill(0x2a5c99);
+  }
+
+  private drawStall(g: Graphics): void {
+    // Poles, striped awning, counter with goods
+    g.rect(932, 396, 6, 124).fill(0x6b4226);
+    g.rect(1064, 396, 6, 124).fill(0x6b4226);
+    for (let i = 0; i < 6; i++) g.rect(930 + i * 24, 382, 24, 22).fill(i % 2 ? 0xffffff : 0xd64545);
+    g.poly([926, 382, 1076, 382, 1066, 360, 936, 360]).fill(0xd64545);
+    g.rect(942, 470, 116, 50).fill(0x8a5a30);
+    g.rect(936, 464, 128, 8).fill(0xa86f40);
+    // Goods: fish on display and bait boxes
+    g.ellipse(964, 458, 12, 6).fill(0x8fb8c9);
+    g.ellipse(1000, 458, 12, 6).fill(0xff7a3d);
+    g.rect(1026, 448, 18, 14).fill(0x3d7fd1);
+  }
+
+  private drawOjekPost(g: Graphics): void {
+    // Signpost and tiny shelter for the driver to wait under
+    g.rect(1528, 330, 6, 190).fill(0x5a4030);
+    g.roundRect(1480, 296, 240, 44, 8).fill(0xff7a3d);
+    g.roundRect(1480, 296, 240, 44, 8).stroke({ width: 3, color: 0xc4541a });
+    g.rect(1636, 230, 6, 70).fill(0x5a4030);
+    g.poly([1600, 224, 1700, 224, 1700, 250, 1600, 250]).fill(0xffc04d);
+    g.rect(1570, 520, 60, 6).fill({ color: 0x3d2b1a, alpha: 0.35 });
+    // Seat/bench
+    g.roundRect(1460, 500, 60, 10, 4).fill(0x8a5a30);
+    g.rect(1466, 510, 6, 14).fill(0x5a4030);
+    g.rect(1514, 510, 6, 14).fill(0x5a4030);
+  }
+
+  // ---- frame ----------------------------------------------------------------
+
+  private frame(dt: number): void {
+    if (!this.app) return;
+    this.time += dt;
+    const axis = this.opts.input();
+    const magnitude = Math.hypot(axis.x, axis.y);
+    this.moving = magnitude > 0.05;
+    if (this.moving) {
+      this.pos = stepPlayer(this.pos, axis, dt);
+      if (Math.abs(axis.x) > 0.15) this.facing = axis.x < 0 ? -1 : 1;
+      this.walkPhase += dt * 10;
+    }
+    const near = nearestInteractable(this.pos)?.id ?? null;
+    if (near !== this.nearest) {
+      this.nearest = near;
+      this.opts.onNearbyChange(near);
+    }
+    this.layout();
+    this.drawActors();
+    this.drawDynamic();
+  }
+
+  private layout(): void {
+    const s = this.scale;
+    this.world.scale.set(s);
+    this.world.position.set(cameraOffsetX(this.pos.x, this.w, s), this.h * 0.7 - 545 * s);
+  }
+
+  private drawActors(): void {
+    // Player
+    this.player.position.set(this.pos.x, this.pos.y);
+    this.player.scale.set(0.85 * this.facing, 0.85);
+    drawCharacter(this.playerBody, this.playerRod, {
+      pose: this.moving ? 'walk' : 'idle',
+      time: this.time,
+      walkPhase: this.walkPhase,
+      rodTipX: 58,
+      rodTipY: -92,
+      showRod: false,
+      palette: PLAYER_PALETTE,
+    });
+
+    // Shopkeeper stands behind/in front of the counter
+    this.npcShop.position.set(1000, 528);
+    this.npcShop.scale.set(0.85, 0.85);
+    drawCharacter(this.npcShopBody, this.npcShopRod, { pose: 'idle', time: this.time + 1.3, rodTipX: 0, rodTipY: 0, showRod: false, palette: SHOP_PALETTE });
+
+    // Ojek driver next to the motorbike
+    this.npcOjek.position.set(1600, 528);
+    this.npcOjek.scale.set(0.85, 0.85);
+    drawCharacter(this.npcOjekBody, this.npcOjekRod, { pose: 'idle', time: this.time + 0.4, rodTipX: 0, rodTipY: 0, showRod: false, palette: OJEK_PALETTE });
+
+    drawMotorbike(this.motor);
+    this.motor.position.set(1670, 532);
+    this.motor.scale.set(0.9, 0.9);
+  }
+
+  private drawDynamic(): void {
+    const g = this.dyn;
+    g.clear();
+    // Interaction ring around the nearest interactable
+    if (this.nearest) {
+      const it = HOME_INTERACTABLES.find((i) => i.id === this.nearest);
+      if (it) {
+        const pulse = 1 + Math.sin(this.time * 6) * 0.08;
+        g.ellipse(it.x, it.y + 6, 60 * pulse, 16 * pulse).stroke({ width: 4, color: 0xffd23f, alpha: 0.9 });
+      }
+    }
+    // Butterflies drifting over the flowers
+    for (const b of this.butterflies) {
+      const x = b.baseX + Math.sin(this.time * 0.6 + b.phase) * 60;
+      const y = b.baseY - Math.abs(Math.sin(this.time * 1.4 + b.phase)) * 30;
+      const flap = Math.abs(Math.sin(this.time * 14 + b.phase));
+      g.ellipse(x - 5, y, 5 * flap + 1, 5).fill(b.color);
+      g.ellipse(x + 5, y, 5 * flap + 1, 5).fill(b.color);
+    }
+    // Clouds drift on the screen-level layer (parallax)
+    this.clouds.clear();
+    for (let i = 0; i < 3; i++) {
+      const cx = ((this.time * (8 + i * 4) + i * 300) % (this.w + 300)) - 150;
+      const cy = this.h * (0.1 + i * 0.05);
+      this.clouds.circle(cx, cy, 26).fill({ color: 0xffffff, alpha: 0.85 });
+      this.clouds.circle(cx + 26, cy + 6, 20).fill({ color: 0xffffff, alpha: 0.85 });
+      this.clouds.circle(cx - 24, cy + 8, 18).fill({ color: 0xffffff, alpha: 0.85 });
+    }
+  }
+}
+
+function mix(a: number, b: number, t: number): number {
+  const ar = (a >> 16) & 255, ag = (a >> 8) & 255, ab = a & 255;
+  const br = (b >> 16) & 255, bg = (b >> 8) & 255, bb = b & 255;
+  return (Math.round(lerp(ar, br, t)) << 16) | (Math.round(lerp(ag, bg, t)) << 8) | Math.round(lerp(ab, bb, t));
+}

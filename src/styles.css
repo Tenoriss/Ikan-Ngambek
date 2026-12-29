@@ -256,6 +256,105 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 .setting-row input[type='checkbox'] { width: 22px; height: 22px; accent-color: var(--orange); }
 .danger-zone { margin-top: 16px; padding-top: 12px; border-top: 2px dashed #c8c0a8; }
 
+/* ---------- Home hub ---------- */
+.home-nav { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 96px); left: 10px; right: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+.chip-btn {
+  background: var(--panel); border: 2px solid var(--ink); border-radius: 999px; padding: 6px 12px; font-weight: 800; font-size: 13px;
+  box-shadow: var(--shadow);
+}
+.hint-top {
+  position: absolute; left: 12px; right: 12px; top: calc(env(safe-area-inset-top, 0px) + 140px); text-align: center;
+  font-size: 13px; font-weight: 700; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.55); pointer-events: none;
+}
+.home-controls {
+  position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); padding: 0 16px;
+  display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none;
+}
+.home-controls > * { pointer-events: auto; }
+.joystick {
+  width: 132px; height: 132px; border-radius: 50%; border: 3px solid var(--ink); background: rgba(255, 252, 240, 0.55);
+  box-shadow: inset 0 0 0 6px rgba(255,255,255,0.35), var(--shadow); position: relative; touch-action: none; user-select: none;
+}
+.joystick-knob {
+  position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff7d6, var(--gold) 60%, #e0962a); border: 3px solid var(--ink);
+  box-shadow: 0 3px 0 var(--ink);
+}
+.interact-btn {
+  min-width: 132px; min-height: 64px; padding: 12px 18px; border-radius: 18px; border: 3px solid var(--ink);
+  background: #e9e4d6; color: var(--ink-soft); font-weight: 900; font-size: 16px; box-shadow: 0 4px 0 var(--ink);
+}
+.interact-btn.ready { background: var(--gold); color: var(--ink); animation: pulse 0.6s ease-in-out infinite alternate; }
+.interact-btn:disabled { opacity: 1; cursor: default; }
+
+/* Dialog */
+.dialog-overlay { align-items: end; background: rgba(12, 30, 40, 0.25); }
+.dialog-card {
+  background: var(--paper); border: 3px solid var(--ink); border-radius: 22px; box-shadow: var(--shadow); padding: 14px 16px 16px;
+  width: min(480px, 100%); margin-bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); animation: rise 0.25s ease-out;
+}
+.dialog-speaker { display: flex; align-items: center; gap: 8px; }
+.dialog-text { font-size: 16px; font-style: italic; margin: 8px 0 12px; }
+
+/* Menus */
+.menu-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.menu-item {
+  width: 100%; text-align: left; background: #fff; border: 2px solid var(--ink); border-radius: 14px; padding: 10px 12px;
+  display: grid; gap: 2px; box-shadow: 0 3px 0 var(--ink);
+}
+.travel-head { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+.travel-head p { margin: 0; font-style: italic; color: var(--ink-soft); }
+.travel-layout { display: grid; gap: 12px; }
+.location-cards { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.loc-card {
+  width: 100%; background: #fff; border: 2px solid var(--ink); border-radius: 14px; padding: 6px; display: grid; gap: 4px;
+  text-align: left; box-shadow: 0 3px 0 var(--ink);
+}
+.loc-card.on { outline: 3px solid var(--gold); outline-offset: 1px; }
+.loc-card.locked { background: #eef1f3; }
+.loc-card-name { font-weight: 900; font-size: 14px; }
+.loc-card-meta { font-size: 12px; color: var(--ink-soft); }
+.loc-preview { width: 100%; height: auto; aspect-ratio: 320 / 150; border-radius: 10px; border: 2px solid var(--ink); display: block; }
+.loc-preview.locked { filter: grayscale(0.6) brightness(0.95); }
+.loc-detail { background: #fff; border: 2px solid var(--ink); border-radius: 16px; padding: 12px; display: grid; gap: 8px; align-content: start; }
+.loc-detail h3 { margin: 0; font-size: 20px; }
+.loc-detail h4 { margin: 8px 0 2px; font-size: 14px; }
+.loc-detail p { margin: 0; font-size: 14px; }
+.loc-tagline { color: var(--ink-soft); font-style: italic; }
+.detail-grid { display: grid; grid-template-columns: 1fr; gap: 6px; }
+.plain { list-style: none; padding: 0; margin: 0; font-size: 14px; display: grid; gap: 2px; }
+.stars { color: #f39c12; letter-spacing: 2px; font-size: 18px; }
+.rarity-mix { display: flex; flex-wrap: wrap; gap: 6px; }
+.mix-chip { display: inline-flex; gap: 4px; align-items: center; font-weight: 800; font-size: 13px; }
+.loc-fish { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; font-size: 14px; }
+.order-bar { display: grid; gap: 6px; margin-top: 6px; }
+.equip-layout { display: grid; gap: 12px; }
+.equip-card { background: #fff; border: 2px solid var(--ink); border-radius: 16px; padding: 12px; }
+.equip-card h3 { margin: 0 0 6px; }
+.equip-avatar { display: grid; place-items: center; background: linear-gradient(#bfe9f7, #e9f8e0); border: 2px solid var(--ink); border-radius: 14px; padding: 8px; }
+.slot-list li { display: flex; justify-content: space-between; border-bottom: 1px dashed #c8c0a8; padding: 4px 0; }
+.global-toast { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); z-index: 70; }
+
+/* Travel transition */
+.travel-transition { position: fixed; inset: 0; z-index: 60; overflow: hidden; color: var(--ink); animation: fade-in 0.3s ease-out; }
+.travel-sky { position: absolute; inset: 0; background: linear-gradient(#8fd3f0, #e9fbe0); }
+.travel-transition.fishing .travel-sky { background: linear-gradient(#6fb6e8, #d7f1ff 60%, #8fd0a0); }
+.travel-transition.home .travel-sky { background: linear-gradient(#ffd7a0, #fff3dc 60%, #b9e0a0); }
+.travel-hills { position: absolute; left: -10%; right: -10%; top: 36%; height: 26%; background: #8fc98a; border-radius: 50% 50% 0 0 / 80% 80% 0 0; animation: slide-bg 6s linear infinite; }
+.travel-road { position: absolute; left: 0; right: 0; bottom: 0; height: 36%; background: #5b5f66; border-top: 6px solid #3c3f44; overflow: hidden; }
+.travel-stripes { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, #f5f0d8 0 46px, transparent 46px 110px); animation: road-scroll 0.7s linear infinite; height: 8px; top: 42%; }
+.travel-bike { position: absolute; left: 50%; bottom: 26%; transform: translateX(-50%); animation: bike-bounce 0.35s ease-in-out infinite alternate; }
+.travel-caption { position: absolute; left: 0; right: 0; top: 14%; text-align: center; padding: 0 20px; font-size: 20px; }
+.travel-caption p { margin: 0 0 12px; background: var(--panel); display: inline-block; padding: 8px 18px; border: 3px solid var(--ink); border-radius: 16px; box-shadow: var(--shadow); }
+.travel-progress { width: min(360px, 80vw); height: 12px; margin: 0 auto; border: 2px solid var(--ink); border-radius: 8px; background: #fff; overflow: hidden; }
+.travel-progress div { height: 100%; width: 0; background: linear-gradient(90deg, #ffd166, #ff7a3d); animation-name: travel-fill; animation-timing-function: linear; animation-fill-mode: forwards; }
+
+@keyframes road-scroll { from { background-position: 0 0; } to { background-position: 110px 0; } }
+@keyframes slide-bg { from { transform: translateX(0); } to { transform: translateX(-20%); } }
+@keyframes bike-bounce { from { transform: translateX(-50%) translateY(0); } to { transform: translateX(-50%) translateY(-6px); } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes travel-fill { from { width: 0; } to { width: 100%; } }
+
 /* ---------- Wider screens (desktop / laptop) ---------- */
 @media (min-width: 900px) {
   .hud-top { padding: 14px 18px 0; }
@@ -264,6 +363,12 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
   .hud-nav {
     left: 16px; right: auto; top: 110px; bottom: auto; grid-template-columns: 1fr; width: 118px; gap: 8px;
   }
+  .home-nav { top: 104px; left: 152px; }
+  .hint-top { top: 150px; }
+  .home-controls { padding: 0 40px 26px; }
+  .location-cards { grid-template-columns: repeat(3, 1fr); }
+  .travel-layout { grid-template-columns: 1fr 1.3fr; align-items: start; }
+  .detail-grid { grid-template-columns: repeat(3, 1fr); }
   .nav-btn { flex-direction: row; justify-content: flex-start; gap: 8px; padding: 8px 10px; min-height: 52px; font-size: 14px; }
   .nav-btn small { margin-left: auto; }
   .hud-bottom { bottom: 26px; left: auto; right: 40px; align-items: flex-end; }

@@ -4,7 +4,18 @@
 
 Game memancing 2D (mobile-first, desktop didukung). Bahasa utama: Indonesia.
 
-Status: **Phase 1 — Core Gameplay** (berjalan lokal, tanpa server). Lihat [CATATAN.md](CATATAN.md) untuk status lengkap.
+Status: **Phase 1 — Core Gameplay, revisi hub-and-spoke** (berjalan lokal, tanpa server). Lihat [CATATAN.md](CATATAN.md) untuk status lengkap.
+
+## Alur bermain
+
+1. Game selalu dibuka di **rumah pemain** (tidak pernah langsung ke arena memancing).
+2. Jalan-jalan di sekitar rumah: joystick virtual (mobile) atau WASD / panah (desktop). Kamera mengikuti karakter.
+3. Dekati **Bang Ojek** (pengemudi Ojek Pancing) lalu tekan tombol interaksi (atau E / Enter di desktop).
+4. Pilih lokasi tujuan di menu Ojek. Setiap lokasi punya preview, deskripsi, karakteristik, ikan, rarity, fasilitas, dan harga jual.
+5. Perjalanan **gratis**; animasi motor berjalan, lalu kamu tiba di lokasi dan bisa memancing.
+6. Di lokasi memancing: lempar, tunggu gigitan, tarik (reeling), dan lihat hasil. Tombol **Pulang** membawa kembali ke rumah lewat Ojek.
+
+Saat ini hanya **Empang** yang tersedia. Lima lokasi lain (Danau Tenang, Sungai Deras, Rawa, Waduk Dalam, Laut) sudah punya data dan struktur pemilihan, tetapi ditandai "Belum tersedia".
 
 ## Menjalankan
 
@@ -25,47 +36,16 @@ Perintah lain:
 | `npm run typecheck` | Type-check saja |
 | `npm test` | Unit & integrasi test (Vitest) |
 
-## Cara bermain (Phase 1)
+## Kontrol
 
-1. Masukkan nama pemancing (3–16 karakter: huruf, angka, `_`).
-2. Di Empang, **tahan LEMPAR** lalu **lepas saat jarum di zona emas** untuk lemparan sempurna.
-3. Tunggu bobber bergerak. Saat ada ikan menyambar, tekan **TARIK!** dalam waktu singkat.
-4. Saat ikan terkait, **tahan ULUR** untuk menarik dan **lepas** untuk mengendurkan. Jaga jarum tegangan di zona hijau; jika terlalu kencang senar putus, jika terlalu lama longgar ikan kabur.
-5. Ikan tertangkap masuk ke **Tas** (kapasitas 20). Jual ikan untuk Coins (batas 60 Coins/hari, reset 00:00 WIB).
-6. **Fishdex** mencatat spesies yang ditemukan. Penemuan pertama memberi bonus Coins sekali per spesies.
-7. **Toko** menjual umpan. **Gali cacing** gratis setiap 30 detik.
-8. Keyboard: tombol **Spasi** = tahan/lepas (sama seperti tombol aksi).
+| Aksi | Mobile | Desktop |
+| --- | --- | --- |
+| Jalan (rumah) | Joystick kiri-bawah | WASD / panah |
+| Interaksi (Ojek, rumah, toko) | Tombol besar kanan-bawah | E / Enter |
+| Lempar / tarik / tunggu | Tombol aksi besar | Spasi (tahan dan lepas, sesuai tombol aksi) |
 
-Data disimpan di `localStorage` perangkat (lihat `src/game/state/storage.ts`).
+## Struktur kode (ringkas)
 
-## Struktur singkat
-
-```
-src/
-  game/            Logika murni (tanpa React / Pixi)
-    config/        Data: ikan, lokasi, rarity, joran, umpan, ekonomi
-    core/          RNG berbasis seed
-    fishing/       Mesin memancing, roller tangkapan, session (menghubungkan ke state)
-    state/         State pemain, ekonomi, penyimpanan, validasi
-    render/        Scene PixiJS, sprite prosedural, tema lokasi
-    gameController.ts  Jembatan input/loop ↔ session ↔ UI
-  ui/              Komponen React (HUD, modal, tombol aksi, meter)
-  audio/           Audio manager (placeholder; file audio disediakan pemilik)
-docs/              Arsitektur, aset, UI
-public/audio/      Lokasi placeholder file audio
-```
-
-Dokumen lebih lengkap:
-
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): arsitektur modul, aliran data, keputusan teknis.
-- [docs/ASSETS.md](docs/ASSETS.md): pipeline aset dan penggantian placeholder.
-- [docs/UI.md](docs/UI.md): orientasi, layout mobile/desktop, aturan input.
-- [CATATAN.md](CATATAN.md): catatan pengembangan utama.
-
-## Konfigurasi
-
-Nilai game (harga, rarity, probabilitas, stamina, batas jual) ada di `src/game/config/`. Tidak ada rahasia atau kredensial di repository. Lihat `.env.example` untuk variabel lingkungan yang akan dipakai pada fase server.
-
-## Keamanan dan deployment
-
-Phase 1 tidak memiliki server. Semua hasil tangkapan dan ekonomi saat ini dihitung di klien dan **belum tervalidasi server**. Ini akan dipindahkan ke backend pada Phase 2 (lihat CATATAN.md). Tidak ada deployment publik.
+- `src/game/` — logika murni tanpa React: konfigurasi (`config/`), memancing (`fishing/`), dunia rumah (`world/`), input (`input/`), state & penyimpanan (`state/`), render PixiJS (`render/`).
+- `src/ui/` — komponen React: `GameShell` (alur rumah/memancing/perjalanan), `HomeView`, `FishingView`, `TravelMenu`, `TravelTransition`, dll.
+- Dokumentasi tambahan: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/UI.md](docs/UI.md), [docs/ASSETS.md](docs/ASSETS.md).

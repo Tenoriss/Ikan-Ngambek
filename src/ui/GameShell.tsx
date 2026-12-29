@@ -1,0 +1,121 @@
+import { useState } from 'react';
+import type { GameController } from '../game/gameController';
+import type { GameStore } from '../game/state/gameStore';
+import type { InteractableId } from '../game/world/homeWorld';
+import { LOCATIONS } from '../game/config/locations';
+import type { LocationId } from '../game/types';
+import { useControllerSnapshot, useStoreState } from './hooks';
+import { HomeView } from './HomeView';
+import { FishingView, type FishingPanel } from './FishingView';
+import { RumahMenu } from './RumahMenu';
+import { OjekDialog } from './OjekDialog';
+import { TravelMenu } from './TravelMenu';
+import { TravelTransition } from './TravelTransition';
+import { EquipmentModal } from './EquipmentModal';
+import { InventoryModal } from './InventoryModal';
+import { FishdexModal } from './FishdexModal';
+import { ShopModal } from './ShopModal';
+import { SettingsModal } from './SettingsModal';
+
+/**
+ * Top-level game flow. Owns where the player is (home hub or a fishing location), the Ojek Pancing
+ * trips between them, and which panel is open. Scenes are mounted only while active.
+ */
+
+type Mode = 'home' | 'fishing';
+type Travel = { toward: 'fishing'; location: LocationId } | { toward: 'home' } | null;
+type Panel = 'rumah' | 'karakter' | 'tas' | 'fishdex' | 'toko' | 'settings' | 'ojekDialog' | 'ojek' | null;
+
+export function GameShell({ controller, store, onReset }: { controller: GameController; store: GameStore; onReset: () => void }) {
+  const state = useStoreState(store);
+  const snap = useControllerSnapshot(controller);
+  const [mode, setMode] = useState<Mode>('home');
+  const [spawn, setSpawn] = useState<'door' | 'ojek'>('door');
+  const [travel, setTravel] = useState<Travel>(null);
+  const [panel, setPanel] = useState<Panel>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const fishingBusy = snap.phase !== 'idle' && snap.phase !== 'escaped' && snap.phase !== 'line_broken';
+
+  const handleInteract = (id: InteractableId) => {
+    if (id === 'rumah') setPanel('rumah');
+    else if (id === 'toko') setPanel('toko');
+    else if (id === 'ojek') setPanel('ojekDialog');
+  };
+
+  const orderTrip = (location: LocationId) => {
+    setPanel(null);
+    setTravel({ toward: 'fishing', location });
+  };
+
+  const goHome = () => {
+    if (fishingBusy) return;
+    setTravel({ toward: 'home' });
+  };
+
+  /** Called when the trip animation ends: the destination scene becomes active. */
+  const finishTravel = () => {
+    const t = travel;
+    if (!t) return;
+    if (t.toward === 'fishing') {
+      try {
+        controller.travel(t.location);
+        setMode('fishing');
+      } catch (e) {
+        setNotice(e instanceof Error ? e.message : 'Perjalanan gagal.');
+        setMode('home');
+        setSpawn('ojek');
+      }
+    } else {
+      setSpawn('ojek');
+      setMode('home');
+    }
+    setTravel(null);
+  };
+
+  const travelLabel = travel?.toward === 'fishing' ? LOCATIONS[travel.location].name : travel?.toward === 'home' ? 'Rumah' : '';
+  const paused = panel !== null || travel !== null;
+  const openFishingPanel = (p: FishingPanel) => setPanel(p);
+
+  return (
+    <>
+      {mode === 'home' ? (
+        <HomeView
+          key="home"
+          state={state}
+          spawn={spawn}
+          paused={paused}
+          onInteract={handleInteract}
+          onOpen={(p) => setPanel(p)}
+          onSettings={() => setPanel('settings')}
+        />
+      ) : (
+        <FishingView
+          key="fishing"
+          controller={controller}
+          store={store}
+          onOpen={openFishingPanel}
+          onGoHome={goHome}
+          onSettings={() => setPanel('settings')}
+        />
+      )}
+
+      {travel && <TravelTransition label={travelLabel} toward={travel.toward} onDone={finishTravel} />}
+
+      {panel === 'rumah' && <RumahMenu onOpen={(p) => setPanel(p)} onClose={() => setPanel(null)} />}
+      {panel === 'karakter' && <EquipmentModal state={state} onClose={() => setPanel(null)} />}
+      {panel === 'tas' && <InventoryModal state={state} controller={controller} onClose={() => setPanel(null)} />}
+      {panel === 'fishdex' && <FishdexModal state={state} onClose={() => setPanel(null)} />}
+      {panel === 'toko' && <ShopModal state={state} controller={controller} onClose={() => setPanel(null)} />}
+      {panel === 'settings' && <SettingsModal onReset={onReset} onClose={() => setPanel(null)} />}
+      {panel === 'ojekDialog' && <OjekDialog onOrder={() => setPanel('ojek')} onClose={() => setPanel(null)} />}
+      {panel === 'ojek' && <TravelMenu current={controller.session.location} onOrder={orderTrip} onClose={() => setPanel(null)} />}
+
+      {notice && (
+        <div className="toast toast-alert global-toast" role="alert" onClick={() => setNotice(null)}>
+          {notice}
+        </div>
+      )}
+    </>
+  );
+}

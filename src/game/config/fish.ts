@@ -62,4 +62,80 @@ export const FISH_SPECIES: FishSpecies[] = [
     bodyColor: 0xff7a3d, finColor: 0xffc04d,
     traits: ['Ngambek', 'Sangat kuat', 'Ikon game'],
   },
+  // ---- Data ikan lokasi lain (belum dapat dipancing sampai lokasi dibangun) ----
+  {
+    id: 'ikan_tambakan', name: 'Ikan Tambakan', description: 'Ikan kecil berkumpul di pinggir danau. Mudah ditemukan, tetapi kecil.',
+    rarity: 'common', locations: ['danau_tenang'], minWeight: 0.1, maxWeight: 0.5, pricePerKg: 12,
+    resistance: 16, difficulty: 1, spawnWeight: 100, preferredBaits: ['worm'], bodyColor: 0xb5c4a8, finColor: 0x8a9a7a, traits: ['Berkelompok'],
+  },
+  {
+    id: 'ikan_bawal_danau', name: 'Ikan Bawal Air Tawar', description: 'Bawal yang hidup di danau. Pipih dan perak, sering berenang di permukaan saat senja.',
+    rarity: 'uncommon', locations: ['danau_tenang'], minWeight: 0.5, maxWeight: 2.0, pricePerKg: 20,
+    resistance: 36, difficulty: 2, spawnWeight: 100, preferredBaits: ['small_bait'], bodyColor: 0xdfe6ea, finColor: 0x9fb0ba, traits: ['Pipih', 'Suka permukaan'],
+  },
+  {
+    id: 'ikan_belida_danau', name: 'Ikan Belida', description: 'Ikan langka dengan tubuh panjang seperti pisau. Penjaga danau sangat menghargainya.',
+    rarity: 'rare', locations: ['danau_tenang'], minWeight: 0.8, maxWeight: 3.2, pricePerKg: 30,
+    resistance: 50, difficulty: 3, spawnWeight: 100, preferredBaits: ['fish_bait'], bodyColor: 0xc9d4d8, finColor: 0x7e8f99, traits: ['Langka', 'Tubuh panjang'],
+  },
+  {
+    id: 'ikan_jelawat', name: 'Ikan Jelawat', description: 'Ikan sungai yang lincah. Hidup di arus deras dan menyukai umpan ikan.',
+    rarity: 'uncommon', locations: ['sungai_deras'], minWeight: 0.4, maxWeight: 1.8, pricePerKg: 22,
+    resistance: 44, difficulty: 2, spawnWeight: 100, preferredBaits: ['fish_bait'], bodyColor: 0x9ec7b5, finColor: 0xd9a441, traits: ['Lincah'],
+  },
+  {
+    id: 'ikan_baung', name: 'Ikan Baung', description: 'Lele sungai bersisik licin yang menyukai celah bebatuan. Sekali menyambar sulit dilepas.',
+    rarity: 'rare', locations: ['sungai_deras'], minWeight: 0.8, maxWeight: 3.5, pricePerKg: 32,
+    resistance: 60, difficulty: 3, spawnWeight: 100, preferredBaits: ['special_bait'], bodyColor: 0x6d6258, finColor: 0x3b332d, traits: ['Sisik licin', 'Suka celah batu'],
+  },
+  {
+    id: 'ikan_arwana_sungai', name: 'Arwana Sungai', description: 'Predator besar penghuni sungai deras. Gerakannya cepat dan kekuatannya membuat joran bergetar.',
+    rarity: 'epic', locations: ['sungai_deras'], minWeight: 1.2, maxWeight: 4.5, pricePerKg: 48,
+    resistance: 80, difficulty: 4, spawnWeight: 100, preferredBaits: ['special_bait'], bodyColor: 0xc7a24b, finColor: 0x6b4f1d, traits: ['Predator', 'Sangat kuat'],
+  },
+  {
+    id: 'ikan_gabus', name: 'Ikan Gabus', description: 'Ikan rawa bergaris gelap yang buas. Bersembunyi di bawah tanaman air.',
+    rarity: 'common', locations: ['rawa'], minWeight: 0.3, maxWeight: 1.4, pricePerKg: 15,
+    resistance: 26, difficulty: 2, spawnWeight: 100, preferredBaits: ['worm', 'fish_bait'], bodyColor: 0x5b6b3a, finColor: 0x2e3b1c, traits: ['Buas', 'Bersembunyi'],
+  },
+  {
+    id: 'ikan_sepat_siam', name: 'Ikan Sepat Siam', description: 'Ikan kecil berwarna keemasan. Suka air tenang di antara akar pohon.',
+    rarity: 'common', locations: ['rawa'], minWeight: 0.1, maxWeight: 0.4, pricePerKg: 13,
+    resistance: 14, difficulty: 1, spawnWeight: 90, preferredBaits: ['worm'], bodyColor: 0xd9b43a, finColor: 0x9c7a1e, traits: ['Keemasan'],
+  },
+  {
+    id: 'ikan_toman_rawa', name: 'Ikan Toman Rawa', description: 'Predator rawa yang jarang terlihat. Penduduk percaya ia hanya muncul ketika air mulai gelap.',
+    rarity: 'epic', locations: ['rawa'], minWeight: 1.0, maxWeight: 4.0, pricePerKg: 50,
+    resistance: 72, difficulty: 4, spawnWeight: 100, preferredBaits: ['special_bait'], bodyColor: 0x3c4d2e, finColor: 0x1d2a14, traits: ['Langka', 'Predator rawa'],
+  },
+  {
+    id: 'ikan_patin_waduk', name: 'Ikan Patin Raksasa', description: 'Patin besar dari dasar waduk. Kumisnya panjang dan tarikannya berat.',
+    rarity: 'rare', locations: ['waduk_dalam'], minWeight: 1.5, maxWeight: 5.0, pricePerKg: 28,
+    resistance: 58, difficulty: 3, spawnWeight: 100, preferredBaits: ['fish_bait'], bodyColor: 0xb8b8b0, finColor: 0x7a7a72, traits: ['Ukuran besar'],
+  },
+  {
+    id: 'ikan_tengadak_raksasa', name: 'Tengadak Raksasa', description: 'Legenda waduk. Konon, sekali tertangkap, ia bisa mengubah hidup seorang pemancing.',
+    rarity: 'legendary', locations: ['waduk_dalam'], minWeight: 3.0, maxWeight: 8.0, pricePerKg: 55,
+    resistance: 88, difficulty: 5, spawnWeight: 100, preferredBaits: ['special_bait'], bodyColor: 0x3f6f8a, finColor: 0x9ad0e6, traits: ['Legenda', 'Raksasa'],
+  },
+  {
+    id: 'ikan_kerapu_macan', name: 'Kerapu Macan', description: 'Ikan karang bercorak belang. Bersembunyi di celah batu pantai.',
+    rarity: 'uncommon', locations: ['laut'], minWeight: 0.8, maxWeight: 3.0, pricePerKg: 24,
+    resistance: 46, difficulty: 2, spawnWeight: 100, preferredBaits: ['fish_bait'], bodyColor: 0xc2703d, finColor: 0x5a2d16, traits: ['Berbelang'],
+  },
+  {
+    id: 'ikan_kakap_merah', name: 'Kakap Merah', description: 'Ikan laut berwarna merah cerah. Tarikannya kuat dan dagingnya bernilai tinggi.',
+    rarity: 'rare', locations: ['laut'], minWeight: 1.5, maxWeight: 6.0, pricePerKg: 36,
+    resistance: 64, difficulty: 3, spawnWeight: 100, preferredBaits: ['special_bait'], bodyColor: 0xe0453a, finColor: 0x8c1d17, traits: ['Warna cerah'],
+  },
+  {
+    id: 'ikan_tuna_sirip', name: 'Tuna Sirip Kuning', description: 'Perenang cepat dari lautan lepas. Sekali menyambar, ia menarik kail hingga ke tengah ombak.',
+    rarity: 'epic', locations: ['laut'], minWeight: 4.0, maxWeight: 12.0, pricePerKg: 52,
+    resistance: 84, difficulty: 4, spawnWeight: 100, preferredBaits: ['special_bait'], bodyColor: 0x2f5fa8, finColor: 0xf2c230, traits: ['Perenang cepat', 'Berat'],
+  },
+  {
+    id: 'ikan_marlin_biru', name: 'Marlin Biru', description: 'Ikan pedang mitos dari laut dalam. Tidak ada yang tahu seberapa besar ia sebenarnya.',
+    rarity: 'mythical', locations: ['laut'], minWeight: 8.0, maxWeight: 20.0, pricePerKg: 70,
+    resistance: 95, difficulty: 5, spawnWeight: 100, preferredBaits: ['special_bait'], bodyColor: 0x2a4fb8, finColor: 0x9bc4ff, traits: ['Mitos', 'Laut dalam'],
+  },
 ];

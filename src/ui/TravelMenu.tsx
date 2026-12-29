@@ -1,0 +1,109 @@
+import { useState } from 'react';
+import { Modal } from './Modal';
+import { LOCATIONS, LOCATION_ORDER } from '../game/config/locations';
+import { FISH_SPECIES } from '../game/config/fish';
+import { RARITIES, RARITY_ORDER } from '../game/config/rarity';
+import type { LocationId } from '../game/types';
+import { LocationPreview } from './LocationPreview';
+import { RarityBadge } from './RarityBadge';
+import { Mascot } from './Mascot';
+
+/**
+ * Ojek Pancing trip menu. Lists all six locations with preview, traits, fish, rarity, facilities
+ * and sell prices. Locations that are not built yet are shown but cannot be ordered.
+ */
+export function TravelMenu({ current, onOrder, onClose }: { current: LocationId; onOrder: (id: LocationId) => void; onClose: () => void }) {
+  const [selected, setSelected] = useState<LocationId>('empang');
+  const loc = LOCATIONS[selected];
+  const fish = FISH_SPECIES.filter((f) => f.locations.includes(selected)).sort((a, b) => RARITY_ORDER.indexOf(a.rarity) - RARITY_ORDER.indexOf(b.rarity));
+  const rarityMix = RARITY_ORDER.map((r) => ({ r, n: fish.filter((f) => f.rarity === r).length })).filter((x) => x.n > 0);
+  const canOrder = loc.available && selected !== current;
+
+  return (
+    <Modal title="Ojek Pancing — Pilih Lokasi" onClose={onClose} wide>
+      <div className="travel-head">
+        <Mascot size={58} />
+        <p>Perjalanan gratis. Pilih tujuanmu, Bang Ojek siap jalan.</p>
+      </div>
+
+      <div className="travel-layout">
+        <ul className="location-cards" aria-label="Daftar lokasi">
+          {LOCATION_ORDER.map((id) => {
+            const l = LOCATIONS[id];
+            return (
+              <li key={id}>
+                <button
+                  type="button"
+                  className={`loc-card ${selected === id ? 'on' : ''} ${l.available ? '' : 'locked'}`}
+                  onClick={() => setSelected(id)}
+                  aria-pressed={selected === id}
+                >
+                  <LocationPreview id={id} locked={!l.available} />
+                  <span className="loc-card-name">{l.name}</span>
+                  <span className="loc-card-meta">
+                    {l.available ? (id === current ? 'Kamu di sini' : 'Tersedia') : 'Belum tersedia'}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+
+        <article className="loc-detail" aria-live="polite">
+          <h3>{loc.name}</h3>
+          <p className="loc-tagline">{loc.tagline}</p>
+          <LocationPreview id={loc.id} locked={!loc.available} />
+          <p>{loc.description}</p>
+
+          <div className="detail-grid">
+            <div>
+              <h4>Karakteristik</h4>
+              <ul className="plain">{loc.characteristics.map((c) => <li key={c}>{c}</li>)}</ul>
+            </div>
+            <div>
+              <h4>Tingkat kesulitan</h4>
+              <p className="stars" aria-label={`${loc.difficulty} dari 5`}>{'★'.repeat(loc.difficulty)}{'☆'.repeat(5 - loc.difficulty)}</p>
+              <h4>Harga jual</h4>
+              <p>×{loc.priceMultiplier.toFixed(1)} dari harga dasar</p>
+              <h4>Biaya stamina</h4>
+              <p>{loc.staminaCost} per lemparan</p>
+            </div>
+            <div>
+              <h4>Fasilitas</h4>
+              <ul className="plain">
+                {loc.facilities.map((f) => (
+                  <li key={f.name} className={f.available ? '' : 'muted'}>
+                    {f.available ? '✓' : '○'} {f.name}{f.available ? '' : ' (segera)'}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          <h4>Ikan yang bisa ditemukan</h4>
+          <div className="rarity-mix">
+            {rarityMix.map((x) => (
+              <span key={x.r} className="mix-chip"><RarityBadge rarity={x.r} /> {x.n}</span>
+            ))}
+          </div>
+          <ul className="loc-fish">
+            {fish.map((f) => (
+              <li key={f.id}>
+                <strong>{f.name}</strong> <RarityBadge rarity={f.rarity} />
+                <span className="muted"> {f.minWeight}–{f.maxWeight} kg · {RARITIES[f.rarity].label}</span>
+              </li>
+            ))}
+          </ul>
+
+          <div className="order-bar">
+            {!loc.available && <span className="muted">Lokasi ini belum bisa dikunjungi.</span>}
+            {loc.available && selected === current && <span className="muted">Kamu sudah berada di sini.</span>}
+            <button type="button" className="btn btn-primary btn-large" disabled={!canOrder} onClick={() => onOrder(selected)}>
+              {!loc.available ? 'Belum tersedia' : selected === current ? 'Sudah di sini' : `Pesan ke ${loc.name}`}
+            </button>
+          </div>
+        </article>
+      </div>
+    </Modal>
+  );
+}

@@ -1,45 +1,69 @@
 import type { Graphics } from 'pixi.js';
 
-export type CharacterPose = 'idle' | 'casting' | 'waiting' | 'reeling';
+export type CharacterPose = 'idle' | 'walk' | 'casting' | 'waiting' | 'reeling';
+
+export interface CharacterPalette {
+  shirt: number;
+  shirtDark: number;
+  hat: number;
+  hatBand: number;
+  pants: number;
+  hair: number;
+}
+
+export const PLAYER_PALETTE: CharacterPalette = {
+  shirt: 0xf28c28,
+  shirtDark: 0xc96d17,
+  hat: 0xe9c46a,
+  hatBand: 0x9c3d2a,
+  pants: 0x2f3e6b,
+  hair: 0x3b2418,
+};
 
 export interface CharacterPoseState {
   pose: CharacterPose;
   /** Seconds since the scene started, used for idle breathing and blinking. */
   time: number;
-  /** Rod tip angle for the current pose, filled in by the caller. */
+  /** Walk cycle phase in radians (only used when pose is 'walk'). */
+  walkPhase?: number;
+  /** Rod tip in character space. Ignored when showRod is false. */
   rodTipX: number;
   rodTipY: number;
+  showRod?: boolean;
+  palette?: CharacterPalette;
 }
 
 /** Character anchor points in local space (feet at 0,0). Units are px before scaling. */
 export const CHARACTER_HAND = { x: 14, y: -52 };
-export const CHARACTER_ROD_BASE = { x: 26, y: -50 };
 
 /**
- * Draws the player character as layered shapes (body, head, hat, arm, rod).
- * Layers are separate Graphics so future clothes/hats/hair can be swapped without new sprites (Part 08).
+ * Draws the character as layered shapes (legs, torso, head, hat, arm, rod).
+ * Layers are separate Graphics so future clothes/hats/hair can be swapped (Part 08).
  */
 export function drawCharacter(body: Graphics, rod: Graphics, state: CharacterPoseState): void {
   body.clear();
   rod.clear();
+  const pal = state.palette ?? PLAYER_PALETTE;
+  const walking = state.pose === 'walk';
+  const swing = walking ? Math.sin(state.walkPhase ?? 0) * 6 : 0;
   const breathe = Math.sin(state.time * 2.2) * 1.2;
-  const bob = state.pose === 'reeling' ? Math.sin(state.time * 9) * 1.5 : breathe * 0.4;
+  const bob = (state.pose === 'reeling' ? Math.sin(state.time * 9) * 1.5 : breathe * 0.4) + (walking ? Math.abs(Math.cos(state.walkPhase ?? 0)) * -1.5 : 0);
 
-  // Legs
-  body.roundRect(-9, -22, 7, 22, 3).fill(0x2f3e6b);
-  body.roundRect(3, -22, 7, 22, 3).fill(0x2f3e6b);
-  body.roundRect(-11, -3, 11, 5, 2).fill(0x3b2d24);
-  body.roundRect(2, -3, 11, 5, 2).fill(0x3b2d24);
+  // Back arm (swings opposite to the front leg)
+  body.roundRect(-12 - swing * 0.5, -50 + bob, 6, 22, 3).fill(pal.shirtDark);
 
-  // Torso (shirt)
-  body.roundRect(-14, -54 + bob, 28, 34, 8).fill(0xf28c28);
-  body.roundRect(-14, -30 + bob, 28, 4, 2).fill(0xc96d17);
+  // Legs: feet move with the walk cycle
+  body.roundRect(-9 + swing, -22, 7, 22, 3).fill(pal.pants);
+  body.roundRect(3 - swing, -22, 7, 22, 3).fill(pal.pants);
+  body.roundRect(-11 + swing, -3, 11, 5, 2).fill(0x3b2d24);
+  body.roundRect(2 - swing, -3, 11, 5, 2).fill(0x3b2d24);
 
-  // Back arm (away from the viewer)
-  body.roundRect(-12, -50 + bob, 6, 22, 3).fill(0xd98a1f);
+  // Torso
+  body.roundRect(-14, -54 + bob, 28, 34, 8).fill(pal.shirt);
+  body.roundRect(-14, -30 + bob, 28, 4, 2).fill(pal.shirtDark);
 
   // Head: hair is drawn first so the face circle covers its lower half.
-  body.circle(0, -68 + bob, 13.5).fill(0x3b2418);
+  body.circle(0, -68 + bob, 13.5).fill(pal.hair);
   body.circle(0, -65 + bob, 12.5).fill(0xffd3a5);
   const blink = state.time % 3.8 < 0.12;
   if (blink) {
@@ -51,19 +75,20 @@ export function drawCharacter(body: Graphics, rod: Graphics, state: CharacterPos
   }
   body.moveTo(-3, -58 + bob).quadraticCurveTo(0, -56 + bob, 3, -58 + bob).stroke({ width: 1.4, color: 0x7a3b2a });
 
-  // Straw hat
-  body.ellipse(0, -76 + bob, 22, 5).fill(0xe9c46a);
-  body.roundRect(-11, -88 + bob, 22, 12, 4).fill(0xd4a03a);
-  body.roundRect(-11, -81 + bob, 22, 3, 1).fill(0x9c3d2a);
+  // Hat
+  body.ellipse(0, -76 + bob, 22, 5).fill(pal.hat);
+  body.roundRect(-11, -88 + bob, 22, 12, 4).fill(pal.hat);
+  body.roundRect(-11, -81 + bob, 22, 3, 1).fill(pal.hatBand);
 
-  // Front arm + rod hand
-  const hand = { x: CHARACTER_HAND.x, y: CHARACTER_HAND.y + bob };
-  body.moveTo(8, -48 + bob).lineTo(hand.x, hand.y).stroke({ width: 6, color: 0xf28c28, cap: 'round' });
+  // Front arm (holds the rod when fishing; swings when walking)
+  const hand = { x: CHARACTER_HAND.x - swing * 0.5, y: CHARACTER_HAND.y + bob };
+  body.moveTo(8, -48 + bob).lineTo(hand.x, hand.y).stroke({ width: 6, color: pal.shirt, cap: 'round' });
   body.circle(hand.x, hand.y, 3.5).fill(0xffd3a5);
 
-  // Rod: from hand to the tip supplied by the scene (tip is in local coordinates).
-  const tip = { x: state.rodTipX, y: state.rodTipY };
-  const mid = { x: (hand.x + tip.x) / 2, y: Math.min(hand.y, tip.y) - 4 };
-  rod.moveTo(hand.x, hand.y).quadraticCurveTo(mid.x, mid.y, tip.x, tip.y).stroke({ width: 3, color: 0x7c4a1e, cap: 'round' });
-  rod.circle(tip.x, tip.y, 2).fill(0xdddddd);
+  if (state.showRod !== false) {
+    const tip = { x: state.rodTipX, y: state.rodTipY };
+    const mid = { x: (hand.x + tip.x) / 2, y: Math.min(hand.y, tip.y) - 4 };
+    rod.moveTo(hand.x, hand.y).quadraticCurveTo(mid.x, mid.y, tip.x, tip.y).stroke({ width: 3, color: 0x7c4a1e, cap: 'round' });
+    rod.circle(tip.x, tip.y, 2).fill(0xdddddd);
+  }
 }
