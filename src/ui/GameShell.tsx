@@ -141,7 +141,7 @@ export function GameShell({
       {panel === 'toko' && <ShopModal state={state} controller={controller} onClose={() => setPanel(null)} />}
       {panel === 'settings' && <SettingsModal username={account.username} onReset={onReset} onLogout={onLogout} onClose={() => setPanel(null)} />}
       {panel === 'ojekDialog' && <OjekDialog onOrder={() => setPanel('ojek')} onClose={() => setPanel(null)} />}
-      {panel === 'ojek' && <TravelMenu current={locationId} onOrder={orderTrip} onClose={() => setPanel(null)} />}
+      {panel === 'ojek' && <TravelMenu current={mode === 'fishing' ? locationId : null} onOrder={orderTrip} onClose={() => setPanel(null)} />}
       {panel === 'dev' && isDev && (
         <DevPanel
           username={account.username}

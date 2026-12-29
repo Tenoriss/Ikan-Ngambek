@@ -22,7 +22,8 @@ const FISH_LIST: CSSProperties = { ...LIST_RESET, display: 'grid', gap: 4, fontS
  * Ojek Pancing trip menu. Lists all six locations with preview, traits, fish, rarity, facilities
  * and sell prices. Locations that are not built yet are shown but cannot be ordered.
  */
-export function TravelMenu({ current, onOrder, onClose }: { current: LocationId; onOrder: (id: LocationId) => void; onClose: () => void }) {
+/** `current` is null while the player is at home: no location counts as "here" then. */
+export function TravelMenu({ current, onOrder, onClose }: { current: LocationId | null; onOrder: (id: LocationId) => void; onClose: () => void }) {
   const [selected, setSelected] = useState<LocationId>('empang');
   const loc = LOCATIONS[selected];
   const fish = FISH_SPECIES.filter((f) => f.locations.includes(selected)).sort((a, b) => RARITY_ORDER.indexOf(a.rarity) - RARITY_ORDER.indexOf(b.rarity));
