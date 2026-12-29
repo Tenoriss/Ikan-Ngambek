@@ -30,6 +30,9 @@ function mixColor(a: number, b: number, t: number): number {
 
 /** Character anchor positions in character space (feet at 0,0, before scaling). */
 const ROD_TIP_IDLE = { x: 58, y: -92 };
+/** Boat position: x as fraction of width, deck resting on the water at this fraction of height. */
+const BOAT_X = 0.3;
+const BOAT_WATER_Y = 0.6;
 
 export class PondScene {
   private app: Application | null = null;
@@ -165,8 +168,8 @@ export class PondScene {
   }
 
   private charPos(): { x: number; y: number } {
-    // Duduk di kursi memancing (kursi digambar di dermaga pada x = w*0.3, dudukan di top-22s).
-    return { x: this.w * 0.3, y: this.h * 0.46 };
+    // Duduk di perahu: lantai perahu (deck) mengikuti goyangan air.
+    return { x: this.w * BOAT_X, y: this.boatDeckY() };
   }
 
   private rodTipScreen(): { x: number; y: number } {
@@ -289,6 +292,33 @@ export class PondScene {
     });
   }
 
+  /** Deck height of the boat (screen y); the character's feet sit on it. */
+  private boatDeckY(): number {
+    return this.h * BOAT_WATER_Y + Math.sin(this.time * 1.6) * 2 * this.scale();
+  }
+
+  /** Wooden rowboat floating in front of the dock. Drawn each frame with the bob. */
+  private drawBoat(g: Graphics, s: number): void {
+    const { w } = this;
+    const cx = w * BOAT_X;
+    const y = this.boatDeckY();
+    // Bayangan air di bawah lambung
+    g.ellipse(cx, y + 22 * s, 84 * s, 6 * s).fill({ color: this.theme.waterDeep, alpha: 0.5 });
+    // Lambung
+    g.poly([
+      cx - 72 * s, y,
+      cx + 72 * s, y,
+      cx + 58 * s, y + 20 * s,
+      cx - 58 * s, y + 20 * s,
+    ]).fill(0x8a5a2e);
+    // Garis merah di lambung (senada dengan kursi lama)
+    g.rect(cx - 64 * s, y + 7 * s, 128 * s, 3 * s).fill(0xd64545);
+    // Bibir lambung (dek)
+    g.rect(cx - 74 * s, y - 3 * s, 148 * s, 4 * s).fill(0x6b4a2b);
+    // Bangku melintang
+    g.rect(cx - 26 * s, y - 6 * s, 52 * s, 4 * s).fill(0x6b4a2b);
+  }
+
   /** Reeds sway and the bucket's water ripples; the rest of the dock is static. */
   private drawDockDynamic(): void {
     const { w, h, theme } = this;
@@ -296,12 +326,8 @@ export class PondScene {
     g.clear();
     const s = this.scale();
     const top = h * 0.46;
-    // Fishing chair
-    const cx = w * 0.3;
-    g.roundRect(cx - 16 * s, top - 22 * s, 32 * s, 6 * s, 2).fill(0xd64545);
-    g.rect(cx - 14 * s, top - 16 * s, 3 * s, 16 * s).fill(0x4a3426);
-    g.rect(cx + 11 * s, top - 16 * s, 3 * s, 16 * s).fill(0x4a3426);
-    g.roundRect(cx - 14 * s, top - 40 * s, 28 * s, 22 * s, 4).fill(0xd64545);
+    // Perahu kayu: tempat duduk pemancing, mengapung dan bergoyang pelan.
+    this.drawBoat(g, s);
     // Bucket
     g.roundRect(w * 0.44, top - 12 * s, 22 * s, 18 * s, 3).fill(0x3d7fd1);
     g.rect(w * 0.44 - 2, top - 14 * s, 26 * s, 3 * s).fill(0x2a5c99);
