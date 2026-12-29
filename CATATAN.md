@@ -32,6 +32,7 @@ Tidur dan langit malam (revisi lanjutan):
 - Pemain bisa **bangun kapan saja** lewat "Bangun sekarang". Bangun lebih awal tidak mengubah waktu (siang tetap siang, malam tetap malam) dan stamina sesuai progres.
 - Hasil (stamina dan waktu) ditulis ke state hanya saat bangun (`finishSleep`). Logika murni di `src/game/state/sleep.ts` (+ `sleep.test.ts`).
 - Reload di tengah tidur membatalkan tidur tanpa menambah stamina. Ini sengaja: tidak ada celah pemulihan.
+- Displacement air empang: `src/game/render/waterDisplacement.ts`. Peta offset procedural (value noise periodik 512 px, tanpa aset), digeser pelan tiap frame, dengan `DisplacementFilter` PixiJS 8 pada lapisan garis air (`PondScene.water`). Kekuatan 9 dengan ayunan kecil. Dimatikan jika pengguna memilih reduced motion. Hanya air; ikan, perahu, dan UI tidak terdistorsi.
 - Langit malam: bulan purnama dan bintang berkedip di rumah dan empang (`src/game/render/nightSky.ts`). Matahari diganti bulan, awan memudar. Senter perahu tetap ada.
 
 Revisi hub-and-spoke (commit `8f0ec39`):
@@ -82,6 +83,7 @@ Admin Mode (sesi ini, belum di-commit pada saat catatan ini ditulis):
 - Akun uji belum punya ikan di Fishdex, sehingga kartu dan Fishdex dengan preview ikan belum dilihat dengan data nyata.
 - Ikan malam "Unknown" hanya diverifikasi di tampilan panel tarik, belum pada saat gigitan nyata.
 - Stamina di HUD bisa tampak tidak berubah selama beberapa detik pertama karena sinkronisasi 0,5 detik.
+- Displacement air hanya diuji secara visual (screenshot) dan belum diuji di perangkat sentuh; filter berbiaya GPU penuh layar.
 - Tidur masih berupa menu dari pintu rumah (bukan interior rumah yang bisa dijelajahi). Interior adalah pekerjaan berikutnya.
 - Lima lokasi lain belum bisa dikunjungi (`available: false`). Admin dapat teleport untuk debugging (lewat `/api/dev/teleport`).
 - Scene rumah dan scene memancing dimount ulang saat berpindah mode (sengaja, agar resource Pixi dilepas).

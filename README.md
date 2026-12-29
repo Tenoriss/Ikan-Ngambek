@@ -22,6 +22,7 @@ Status: **Phase 1 — revisi hub-and-spoke + Admin Mode awal** (berjalan lokal d
 - Ikan malam tampil sebagai **"Unknown"** dan dianggap berbahaya. Ikan biasa tetap bisa didapat seperti siang.
 - Tidur: masuk rumah (E di pintu), pilih **Tidur sampai pagi** atau **Tidur sebentar sampai malam**. Stamina naik bertahap, dan kamu bisa **bangun kapan saja** lewat "Bangun sekarang".
 - Malam menampilkan bulan dan bintang di rumah dan empang.
+- Air di empang memakai efek displacement (distorsi peta noise) yang bergerak pelan. Dimatikan jika sistem meminta gerakan dikurangi.
 
 Saat ini hanya **Empang** yang tersedia. Lima lokasi lain (Danau Tenang, Sungai Deras, Rawa, Waduk Dalam, Laut) sudah punya data dan struktur pemilihan, tetapi ditandai "Belum tersedia".
 

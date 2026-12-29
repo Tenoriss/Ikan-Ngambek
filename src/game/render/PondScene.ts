@@ -7,6 +7,7 @@ import { FISH_SPECIES } from '../config/fish';
 import { drawFish } from './drawFish';
 import { drawCharacter, type CharacterPose } from './drawCharacter';
 import { drawMoon, drawStars, starField, type Star } from './nightSky';
+import { WaterDisplacement, prefersReducedMotion } from './waterDisplacement';
 import { themeFor, type LocationTheme } from './themes';
 
 /**
@@ -41,6 +42,7 @@ export class PondScene {
   private readonly theme: LocationTheme;
   private readonly water = new Graphics();
   private readonly waterStatic = new Graphics();
+  private readonly waterDistort = new WaterDisplacement(9);
   private readonly swimmers = new Container();
   private readonly swimmerGfx: Graphics[] = [];
   private readonly dock = new Graphics();
@@ -111,6 +113,9 @@ export class PondScene {
       this.swimmerGfx.push(g);
       this.swimmers.addChild(g);
     }
+    this.waterDistort.attach(stage);
+    this.water.filters = prefersReducedMotion() ? [] : [this.waterDistort.filter];
+    this.waterDistort.setEnabled(!prefersReducedMotion());
     stage.addChild(this.backdrop, this.starGfx, this.waterStatic, this.water, this.swimmers, this.hookedGfx, this.dock, this.line, this.bobberGfx, this.character, this.nightGfx, this.lightGfx, this.fx, this.catchGfx);
 
     app.ticker.add((ticker) => this.frame(ticker.deltaMS / 1000));
@@ -273,6 +278,7 @@ export class PondScene {
     this.frameListener?.(dt);
     const machine = this.getMachine();
     this.phase = machine?.phase ?? 'idle';
+    this.waterDistort.update(this.time, 9);
     this.drawWater();
     this.drawSwimmers();
     this.drawDockDynamic();
