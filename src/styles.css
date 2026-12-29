@@ -419,3 +419,7 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 .catch-preview { display: flex; justify-content: center; margin: 4px 0 2px; }
 .fish-preview { display: block; filter: drop-shadow(0 3px 0 rgba(29, 29, 29, 0.18)); }
 .dex-art { display: flex; justify-content: center; }
+
+/* Siklus waktu: pilihan berangkat siang/malam dan tombol Tidur */
+.time-pick { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.time-pick .chip-btn.on { outline: 3px solid var(--gold); outline-offset: 1px; }

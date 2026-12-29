@@ -3,13 +3,21 @@ import { PondScene } from '../game/render/PondScene';
 import type { GameController } from '../game/gameController';
 
 /** Hosts the PixiJS canvas and connects it to the controller (frame ticks and session events). */
-export function PondView({ controller }: { controller: GameController }) {
+export function PondView({ controller, night = false }: { controller: GameController; night?: boolean }) {
+  const nightRef = useRef(night);
+  const sceneRef = useRef<PondScene | null>(null);
+  useEffect(() => {
+    nightRef.current = night;
+    sceneRef.current?.setNight(night);
+  }, [night]);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const host = ref.current;
     if (!host) return;
     const scene = new PondScene('empang', () => controller.session.current);
+    sceneRef.current = scene;
+    scene.setNight(nightRef.current);
     scene.setFrameListener((dt) => controller.tick(dt));
     controller.setEventListener((e) => scene.handleEvent(e));
     let cancelled = false;
@@ -20,6 +28,7 @@ export function PondView({ controller }: { controller: GameController }) {
       cancelled = true;
       controller.setEventListener(undefined);
       scene.setFrameListener(undefined);
+      sceneRef.current = null;
       scene.destroy();
     };
   }, [controller]);

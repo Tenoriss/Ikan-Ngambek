@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { regenStamina, timeOfDayOf, type TimeOfDay } from '../game/state/playerState';
 import type { GameController } from '../game/gameController';
 import type { GameStore } from '../game/state/gameStore';
 import type { InteractableId } from '../game/world/homeWorld';
@@ -56,6 +57,7 @@ export function GameShell({
   const isDev = account.role === 'ADMIN';
 
   const fishingBusy = snap.phase !== 'idle' && snap.phase !== 'escaped' && snap.phase !== 'line_broken';
+  const night = timeOfDayOf(state) === 'night';
 
   const handleInteract = (id: InteractableId) => {
     if (id === 'rumah') setPanel('rumah');
@@ -63,9 +65,18 @@ export function GameShell({
     else if (id === 'ojek') setPanel('ojekDialog');
   };
 
-  const orderTrip = (location: LocationId) => {
+  const orderTrip = (location: LocationId, clock: TimeOfDay) => {
+    // Waktu berangkat menentukan siang/malam untuk rumah dan lokasi memancing.
+    controller.setTimeOfDay(clock);
     setPanel(null);
     setTravel({ toward: 'fishing', location });
+  };
+
+  /** Tidur di kasur: stamina penuh dan hari berganti pagi. Hanya bisa dari rumah. */
+  const sleepHere = () => {
+    controller.sleep();
+    setPanel(null);
+    setNotice('Kamu tidur nyenyak. Pagi hari, stamina sudah pulih.');
   };
 
   const goHome = () => {
@@ -119,6 +130,8 @@ export function GameShell({
           onInteract={handleInteract}
           onOpen={(p) => setPanel(p)}
           onSettings={() => setPanel('settings')}
+          night={night}
+          onWalk={(seconds) => controller.drainWalk(seconds)}
         />
       ) : (
         <FishingView
@@ -126,6 +139,7 @@ export function GameShell({
           controller={controller}
           store={store}
           onOpen={openFishingPanel}
+          night={night}
           isDev={isDev}
           onGoHome={goHome}
           onSettings={() => setPanel('settings')}
@@ -134,14 +148,23 @@ export function GameShell({
 
       {travel && <TravelTransition label={travelLabel} toward={travel.toward} onDone={finishTravel} />}
 
-      {panel === 'rumah' && <RumahMenu isDev={isDev} onOpen={(p) => setPanel(p)} onClose={() => setPanel(null)} />}
+      {panel === 'rumah' && (
+        <RumahMenu
+          isDev={isDev}
+          night={night}
+          stamina={regenStamina(state, Date.now()).stamina}
+          onSleep={sleepHere}
+          onOpen={(p) => setPanel(p)}
+          onClose={() => setPanel(null)}
+        />
+      )}
       {panel === 'karakter' && <EquipmentModal state={state} onClose={() => setPanel(null)} />}
       {panel === 'tas' && <InventoryModal state={state} controller={controller} onClose={() => setPanel(null)} />}
       {panel === 'fishdex' && <FishdexModal state={state} onClose={() => setPanel(null)} />}
       {panel === 'toko' && <ShopModal state={state} controller={controller} onClose={() => setPanel(null)} />}
       {panel === 'settings' && <SettingsModal username={account.username} onReset={onReset} onLogout={onLogout} onClose={() => setPanel(null)} />}
       {panel === 'ojekDialog' && <OjekDialog onOrder={() => setPanel('ojek')} onClose={() => setPanel(null)} />}
-      {panel === 'ojek' && <TravelMenu current={mode === 'fishing' ? locationId : null} onOrder={orderTrip} onClose={() => setPanel(null)} />}
+      {panel === 'ojek' && <TravelMenu current={mode === 'fishing' ? locationId : null} clock={timeOfDayOf(state)} onOrder={orderTrip} onClose={() => setPanel(null)} />}
       {panel === 'dev' && isDev && (
         <DevPanel
           username={account.username}

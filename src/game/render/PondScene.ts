@@ -51,6 +51,9 @@ export class PondScene {
   private readonly fx = new Graphics();
   private readonly catchGfx = new Graphics();
   private readonly hookedGfx = new Graphics();
+  private readonly nightGfx = new Graphics();
+  private readonly lightGfx = new Graphics();
+  private night = false;
   private readonly backdrop = new Graphics();
 
   private time = 0;
@@ -105,7 +108,7 @@ export class PondScene {
       this.swimmerGfx.push(g);
       this.swimmers.addChild(g);
     }
-    stage.addChild(this.backdrop, this.waterStatic, this.water, this.swimmers, this.hookedGfx, this.dock, this.line, this.bobberGfx, this.character, this.fx, this.catchGfx);
+    stage.addChild(this.backdrop, this.waterStatic, this.water, this.swimmers, this.hookedGfx, this.dock, this.line, this.bobberGfx, this.character, this.nightGfx, this.lightGfx, this.fx, this.catchGfx);
 
     app.ticker.add((ticker) => this.frame(ticker.deltaMS / 1000));
     this.relayout();
@@ -123,6 +126,11 @@ export class PondScene {
   /** Called once per frame before drawing (the controller advances the simulation here). */
   setFrameListener(fn: ((dt: number) => void) | undefined): void {
     this.frameListener = fn;
+  }
+
+  /** Malam: lapisan gelap dan senter di perahu. Boleh dipanggil sebelum atau sesudah mount. */
+  setNight(on: boolean): void {
+    this.night = on;
   }
 
   /** Receives session events from the UI layer and starts matching effects. */
@@ -259,6 +267,7 @@ export class PondScene {
     this.drawSwimmers();
     this.drawDockDynamic();
     this.drawCharacterFrame(machine);
+    this.drawNight();
     this.updateBobber(machine, dt);
     this.updateHooked(machine, dt);
     this.drawLine(machine);
@@ -313,6 +322,26 @@ export class PondScene {
       g.scale.set(dir * 0.6 * s, 0.6 * s);
       drawFish(g, { body: sw.body, fin: sw.fin, tailPhase: this.time * 8 + i, alpha: 0.5, angry: i === 1 });
     });
+  }
+
+  /** Night: dark tint over the scene and a lantern on the boat that lights the water in front. */
+  private drawNight(): void {
+    const g = this.nightGfx;
+    const l = this.lightGfx;
+    g.clear();
+    l.clear();
+    if (!this.night) return;
+    const { w, h } = this;
+    const s = this.scale();
+    g.rect(0, 0, w, h).fill({ color: 0x0a1638, alpha: 0.55 });
+    // Senter dipegang di depan perahu (titik tangan karakter).
+    const pos = this.charPos();
+    const lx = pos.x + 14 * s;
+    const ly = pos.y - 52 * s + Math.sin(this.time * 2) * 1.5 * s;
+    l.poly([lx, ly, lx + w * 0.55, ly - h * 0.06, lx + w * 0.55, ly + h * 0.26]).fill({ color: 0xfff1a8, alpha: 0.28 });
+    l.circle(lx, ly, 22 * s).fill({ color: 0xfff1a8, alpha: 0.18 });
+    l.circle(lx, ly, 5 * s).fill({ color: 0xffffff, alpha: 0.85 });
+    l.blendMode = 'add';
   }
 
   /** Deck height of the boat (screen y); the character's feet sit on it. */

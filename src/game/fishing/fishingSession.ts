@@ -87,7 +87,7 @@ export class FishingSession {
     const location = LOCATIONS[this.locationId];
     if (!isLocationAvailable(this.locationId)) return 'Lokasi ini belum tersedia';
     if (state.rodDurability <= 0) return 'Joran rusak. Perbaiki atau ganti joran.';
-    if (state.stamina < location.staminaCost) return 'Stamina habis. Istirahat sebentar atau makan sesuatu.';
+    if (state.stamina < location.staminaCost) return 'Stamina habis. Pulang ke rumah lalu tidur untuk memulihkan stamina.';
     if ((state.baits[this.pickBaitId(state)] ?? 0) <= 0) return 'Umpan habis. Gali cacing atau beli umpan di toko.';
     return null;
   }

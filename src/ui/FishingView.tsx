@@ -33,10 +33,13 @@ export function FishingView({
   onGoHome,
   onSettings,
   isDev = false,
+  night = false,
 }: {
   controller: GameController;
   store: GameStore;
   isDev?: boolean;
+  /** Malam: ikan tak dikenal dan senter di perahu. */
+  night?: boolean;
   onOpen: (panel: FishingPanel) => void;
   onGoHome: () => void;
   onSettings: () => void;
@@ -69,7 +72,7 @@ export function FishingView({
 
   return (
     <div className={`game fishing phase-${phase}`}>
-      <PondView controller={controller} />
+      <PondView controller={controller} night={night} />
 
       <TopHud username={state.username} place={`${location.name} · ${rod.name}`} coins={state.coins} stamina={stamina} onSettings={onSettings}>
         <div className="stat" title={bait.name}>
@@ -84,7 +87,7 @@ export function FishingView({
 
       <div className="hud-mid">
         {phase === 'casting' && <CastMeter controller={controller} />}
-        {phase === 'reeling' && <ReelMeter controller={controller} />}
+        {phase === 'reeling' && <ReelMeter controller={controller} night={night} />}
         {message && (
           <div className={`toast ${snap.lastMessage ? 'toast-alert' : ''}`} role="status" aria-live="polite">
             {message}

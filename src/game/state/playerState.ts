@@ -50,8 +50,20 @@ export interface PlayerState {
   fishdex: Record<string, FishdexEntry>;
   sales: { dayKey: string; coins: number };
   ledger: LedgerEntry[];
-  /** Stores trip ids that already produced a reward (idempotency guard). */
+  /** Stores trip ids that already produced a reward (idempotency guard). Missing in older saves. */
   settledTrips: string[];
+  /** Waktu dalam game: siang atau malam. Missing in older saves → siang. */
+  clock?: TimeOfDay;
+}
+
+export type TimeOfDay = 'day' | 'night';
+
+export function timeOfDayOf(state: PlayerState): TimeOfDay {
+  return state.clock === 'night' ? 'night' : 'day';
+}
+
+export function setTimeOfDay(state: PlayerState, clock: TimeOfDay): PlayerState {
+  return { ...state, clock };
 }
 
 export const LEDGER_LIMIT = 200;
@@ -88,6 +100,18 @@ export function regenStamina(state: PlayerState, now: number): PlayerState {
   const elapsedSec = Math.max(0, (now - state.staminaUpdatedAt) / 1000);
   const stamina = Math.min(ECONOMY.maxStamina, state.stamina + elapsedSec * ECONOMY.staminaRegenPerSecond);
   return { ...state, stamina, staminaUpdatedAt: now };
+}
+
+/** Berjalan di rumah menguras stamina. Tidak bisa turun di bawah 0. Pure. */
+export function drainWalkStamina(state: PlayerState, seconds: number, now: number): PlayerState {
+  const regen = regenStamina(state, now);
+  const stamina = Math.max(0, regen.stamina - Math.max(0, seconds) * ECONOMY.walkStaminaPerSecond);
+  return { ...regen, stamina };
+}
+
+/** Tidur: stamina pulih penuh dan waktu berganti ke siang (pagi). Pure. */
+export function sleepThrough(state: PlayerState, now: number): PlayerState {
+  return { ...state, stamina: ECONOMY.maxStamina, staminaUpdatedAt: now, clock: 'day' };
 }
 
 export function spendStamina(state: PlayerState, cost: number, now: number): PlayerState {

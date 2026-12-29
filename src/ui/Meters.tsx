@@ -29,7 +29,7 @@ export function CastMeter({ controller }: { controller: GameController }) {
 }
 
 /** Reel meter: tension gauge with safe band, catch progress, and escape warning. */
-export function ReelMeter({ controller }: { controller: GameController }) {
+export function ReelMeter({ controller, night = false }: { controller: GameController; night?: boolean }) {
   const [, setTick] = useState(0);
   useEffect(() => {
     let raf = 0;
@@ -44,6 +44,8 @@ export function ReelMeter({ controller }: { controller: GameController }) {
   const m = controller.session.current;
   if (!m || !m.hooked) return null;
   const fish = FISH_SPECIES.find((f) => f.id === m.hooked?.id);
+  // Malam: ikan tidak dikenali sampai tertangkap. Nama asli tetap muncul di kartu hasil.
+  const hidden = night;
   const tolerance = m.context.rod.tensionTolerance;
   const safeLo = TUNING.safeTensionMin;
   const safeHi = tolerance * 0.8;
@@ -52,10 +54,10 @@ export function ReelMeter({ controller }: { controller: GameController }) {
   return (
     <div className="meter reel-meter" aria-label="Status tarikan">
       <div className="reel-head">
-        <span className="reel-fish" style={{ color: rarity ? `#${rarity.color.toString(16).padStart(6, '0')}` : undefined }}>
-          {fish?.name ?? 'Ikan'}
+        <span className="reel-fish" style={{ color: rarity && !hidden ? `#${rarity.color.toString(16).padStart(6, '0')}` : undefined }}>
+          {hidden ? 'Unknown' : (fish?.name ?? 'Ikan')}
         </span>
-        <span className="reel-resist">Tarikan {fish?.resistance ?? 0}</span>
+        <span className="reel-resist">Tarikan {hidden ? '?' : (fish?.resistance ?? 0)}</span>
       </div>
       <div className="reel-body">
         <div className="tension-track" aria-label={`Tegangan ${Math.round(m.tension)} dari 100`}>

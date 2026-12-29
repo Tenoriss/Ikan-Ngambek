@@ -21,13 +21,17 @@ export interface HomeViewProps {
   onInteract: (id: InteractableId) => void;
   onOpen: (panel: 'tas' | 'fishdex' | 'karakter') => void;
   onSettings: () => void;
+  /** Waktu dalam game malam? Mengubah tampilan rumah. */
+  night?: boolean;
+  /** Detik berjalan di rumah, untuk menguras stamina. */
+  onWalk?: (seconds: number) => void;
 }
 
 /**
  * Home hub screen: explore the village with joystick or keyboard, interact with buildings and NPCs.
  * No fishing UI is shown here.
  */
-export function HomeView({ state, spawn, paused, onInteract, onOpen, onSettings }: HomeViewProps) {
+export function HomeView({ state, spawn, paused, onInteract, onOpen, onSettings, night = false, onWalk }: HomeViewProps) {
   const host = useRef<HTMLDivElement>(null);
   const input = useRef(new InputState());
   const pausedRef = useRef(paused);
@@ -44,6 +48,16 @@ export function HomeView({ state, spawn, paused, onInteract, onOpen, onSettings 
   useEffect(() => {
     onInteractRef.current = onInteract;
   }, [onInteract]);
+  const sceneRef = useRef<HomeScene | null>(null);
+  const nightRef = useRef(night);
+  const onWalkRef = useRef(onWalk);
+  useEffect(() => {
+    nightRef.current = night;
+    sceneRef.current?.setNight(night);
+  }, [night]);
+  useEffect(() => {
+    onWalkRef.current = onWalk;
+  }, [onWalk]);
 
   useEffect(() => {
     const el = host.current;
@@ -55,7 +69,10 @@ export function HomeView({ state, spawn, paused, onInteract, onOpen, onSettings 
         nearbyRef.current = id;
         setNearby(id);
       },
+      onWalk: (seconds) => onWalkRef.current?.(seconds),
     });
+    sceneRef.current = scene;
+    scene.setNight(nightRef.current);
     scene.setSpawn(spawn === 'ojek' ? HOME_WORLD.spawnOjek : HOME_WORLD.spawnDoor);
     let cancelled = false;
     scene.mount(el).catch((err: unknown) => {
@@ -68,6 +85,7 @@ export function HomeView({ state, spawn, paused, onInteract, onOpen, onSettings 
     return () => {
       cancelled = true;
       unbind();
+      sceneRef.current = null;
       scene.destroy();
     };
     // The scene is created once per visit to the home screen.
@@ -91,7 +109,13 @@ export function HomeView({ state, spawn, paused, onInteract, onOpen, onSettings 
       </nav>
 
       <div className="hint-top">
-        {nearbyName ? `Dekat ${nearbyName}. Tekan ${actionLabel} (E).` : 'Jalan-jalan dulu. Ojek Pancing ada di sebelah kanan.'}
+        {stamina < 1
+          ? 'Kamu kelelahan. Tidur di rumah untuk memulihkan stamina.'
+          : nearbyName
+            ? `Dekat ${nearbyName}. Tekan ${actionLabel} (E).`
+            : night
+              ? 'Malam di desa. Ojek Pancing masih ada di sebelah kanan.'
+              : 'Jalan-jalan dulu. Ojek Pancing ada di sebelah kanan.'}
       </div>
 
       <div className="home-controls">

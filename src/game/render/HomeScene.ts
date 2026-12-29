@@ -31,6 +31,8 @@ export interface HomeSceneOptions {
   /** Returns the current movement axis (joystick + keyboard). */
   input: () => Vec2;
   onNearbyChange: (id: InteractableId | null) => void;
+  /** Dipanggil berkala (setiap ~0,5 detik) dengan detik berjalan, untuk menguras stamina. */
+  onWalk?: (seconds: number) => void;
 }
 
 export class HomeScene {
@@ -62,8 +64,16 @@ export class HomeScene {
   private moving = false;
   private nearest: InteractableId | null = null;
   private butterflies: { baseX: number; baseY: number; phase: number; color: number }[] = [];
+  private readonly nightGfx = new Graphics();
+  private night = false;
+  private walkAccum = 0;
 
   constructor(private readonly opts: HomeSceneOptions) {}
+
+  /** Malam: lapisan biru gelap di atas scene. Boleh dipanggil sebelum atau sesudah mount. */
+  setNight(on: boolean): void {
+    this.night = on;
+  }
 
   /** Places the player (used on first load and after returning from fishing). */
   setSpawn(p: { x: number; y: number; facing: 1 | -1 }): void {
@@ -94,7 +104,7 @@ export class HomeScene {
     this.npcShop.addChild(this.npcShopBody, this.npcShopRod);
     this.npcOjek.addChild(this.npcOjekBody, this.npcOjekRod);
     this.world.addChild(this.staticGfx, this.labels, this.motor, this.npcShop, this.npcOjek, this.dyn, this.player);
-    app.stage.addChild(this.sky, this.clouds, this.world);
+    app.stage.addChild(this.sky, this.clouds, this.world, this.nightGfx);
 
     app.ticker.add((t) => this.frame(t.deltaMS / 1000));
     this.relayout();
@@ -273,6 +283,11 @@ export class HomeScene {
     const magnitude = Math.hypot(axis.x, axis.y);
     this.moving = magnitude > 0.05;
     if (this.moving) {
+      this.walkAccum += dt;
+      if (this.walkAccum >= 0.5) {
+        this.opts.onWalk?.(this.walkAccum);
+        this.walkAccum = 0;
+      }
       this.pos = stepPlayer(this.pos, axis, dt);
       if (Math.abs(axis.x) > 0.15) this.facing = axis.x < 0 ? -1 : 1;
       this.walkPhase += dt * 10;
@@ -288,6 +303,8 @@ export class HomeScene {
   }
 
   private layout(): void {
+    this.nightGfx.clear();
+    if (this.night) this.nightGfx.rect(0, 0, this.w, this.h).fill({ color: 0x0a1638, alpha: 0.55 });
     const s = this.scale;
     this.world.scale.set(s);
     this.world.position.set(cameraOffsetX(this.pos.x, this.w, s), this.h * 0.7 - 545 * s);

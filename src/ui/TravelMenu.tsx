@@ -5,6 +5,7 @@ import { isLocationAvailable } from '../game/config/runtimeOverrides';
 import { FISH_SPECIES } from '../game/config/fish';
 import { RARITIES, RARITY_ORDER } from '../game/config/rarity';
 import type { LocationId } from '../game/types';
+import type { TimeOfDay } from '../game/state/playerState';
 import { LocationPreview } from './LocationPreview';
 import { RarityBadge } from './RarityBadge';
 import { Mascot } from './Mascot';
@@ -23,7 +24,18 @@ const FISH_LIST: CSSProperties = { ...LIST_RESET, display: 'grid', gap: 4, fontS
  * and sell prices. Locations that are not built yet are shown but cannot be ordered.
  */
 /** `current` is null while the player is at home: no location counts as "here" then. */
-export function TravelMenu({ current, onOrder, onClose }: { current: LocationId | null; onOrder: (id: LocationId) => void; onClose: () => void }) {
+export function TravelMenu({
+  current,
+  clock,
+  onOrder,
+  onClose,
+}: {
+  current: LocationId | null;
+  clock: TimeOfDay;
+  onOrder: (id: LocationId, clock: TimeOfDay) => void;
+  onClose: () => void;
+}) {
+  const [departAt, setDepartAt] = useState<TimeOfDay>(clock);
   const [selected, setSelected] = useState<LocationId>('empang');
   const loc = LOCATIONS[selected];
   const fish = FISH_SPECIES.filter((f) => f.locations.includes(selected)).sort((a, b) => RARITY_ORDER.indexOf(a.rarity) - RARITY_ORDER.indexOf(b.rarity));
@@ -112,7 +124,19 @@ export function TravelMenu({ current, onOrder, onClose }: { current: LocationId 
           <div className="order-bar">
             {!open(selected) && <span className="muted">Lokasi ini belum bisa dikunjungi.</span>}
             {open(selected) && selected === current && <span className="muted">Kamu sudah berada di sini.</span>}
-            <button type="button" className="btn btn-primary btn-large" disabled={!canOrder} onClick={() => onOrder(selected)}>
+            {open(selected) && (
+              <div className="time-pick" role="group" aria-label="Waktu berangkat">
+                <span className="muted">Berangkat:</span>
+                <button type="button" className={`chip-btn ${departAt === 'day' ? 'on' : ''}`} aria-pressed={departAt === 'day'} onClick={() => setDepartAt('day')}>
+                  ☀️ Siang
+                </button>
+                <button type="button" className={`chip-btn ${departAt === 'night' ? 'on' : ''}`} aria-pressed={departAt === 'night'} onClick={() => setDepartAt('night')}>
+                  🌙 Malam
+                </button>
+                {departAt === 'night' && <span className="muted">Ikan malam tak dikenal. Bawa senter di perahu.</span>}
+              </div>
+            )}
+            <button type="button" className="btn btn-primary btn-large" disabled={!canOrder} onClick={() => onOrder(selected, departAt)}>
               {!open(selected) ? 'Belum tersedia' : selected === current ? 'Sudah di sini' : `Pesan ke ${loc.name}`}
             </button>
           </div>
