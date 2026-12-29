@@ -414,3 +414,7 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 @media (min-width: 720px) {
   .dev-grid { grid-template-columns: 1fr 1fr; }
 }
+
+/* Preview gambar ikan di kartu tangkapan */
+.catch-preview { display: flex; justify-content: center; margin: 4px 0 2px; }
+.fish-preview { display: block; filter: drop-shadow(0 3px 0 rgba(29, 29, 29, 0.18)); }

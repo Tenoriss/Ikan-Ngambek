@@ -2,6 +2,7 @@ import type { CatchResult } from '../game/types';
 import { FISH_SPECIES } from '../game/config/fish';
 import { LOCATIONS } from '../game/config/locations';
 import { RarityBadge } from './RarityBadge';
+import { FishPreview } from './FishPreview';
 
 export function CatchModal({ result, notices, stored, onClose }: { result: CatchResult; notices: string[]; stored: boolean; onClose: () => void }) {
   const fish = FISH_SPECIES.find((f) => f.id === result.speciesId);
@@ -12,6 +13,9 @@ export function CatchModal({ result, notices, stored, onClose }: { result: Catch
       <section className={`catch-card ${rare ? 'catch-rare' : ''} rarity-glow-${result.rarity}`}>
         <p className="catch-kicker">{rare ? 'Tangkapan langka!' : 'Tangkapan!'}</p>
         <h2 className="catch-name">{fish?.name ?? result.speciesId}</h2>
+        <div className="catch-preview">
+          <FishPreview speciesId={result.speciesId} size={180} />
+        </div>
         <RarityBadge rarity={result.rarity} />
         {fish && <p className="catch-desc">{fish.description}</p>}
         <dl className="stat-grid">
