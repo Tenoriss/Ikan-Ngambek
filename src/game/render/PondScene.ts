@@ -198,8 +198,8 @@ export class PondScene {
     const sunR = Math.max(18, w * 0.07);
     g.circle(w * 0.82, h * 0.13, sunR * 1.6).fill({ color: theme.sunColor, alpha: 0.2 });
     g.circle(w * 0.82, h * 0.13, sunR).fill({ color: theme.sunColor, alpha: 0.9 });
-    g.poly([0, h * 0.36, w * 0.18, h * 0.22, w * 0.42, h * 0.34, w * 0.66, h * 0.2, w, h * 0.33, w, h * 0.42, 0, h * 0.42]).fill({ color: theme.bankDark, alpha: 0.55 });
-    g.rect(0, h * 0.4, w, h * 0.08).fill(theme.bank);
+    g.poly([0, h * 0.36, w * 0.18, h * 0.22, w * 0.42, h * 0.34, w * 0.66, h * 0.2, w, h * 0.33, w, h * 0.52, 0, h * 0.52]).fill({ color: theme.bankDark, alpha: 0.55 });
+    g.rect(0, h * 0.4, w, h * 0.12).fill(theme.bank);
     const s = this.scale();
     for (const [tx, ty, tr] of [[0.06, 0.26, 36], [0.2, 0.22, 44], [0.92, 0.3, 30]] as const) {
       g.rect(w * tx - 5 * s, h * ty + tr * 0.6 * s, 10 * s, h * 0.14).fill(0x7a4d2a);
@@ -215,7 +215,7 @@ export class PondScene {
     const g = this.waterStatic;
     g.clear();
     const s = this.scale();
-    const top = h * 0.44;
+    const top = h * 0.46;
     for (let x = 0; x < w * 0.5; x += 80 * s) g.rect(x + 6 * s, top + 4 * s, 8 * s, h * 0.1).fill(0x6b4a2b);
     g.roundRect(-10, top, w * 0.5, 16 * s, 4).fill(theme.dock);
     for (let x = 0; x < w * 0.5; x += 26 * s) g.rect(x, top + 2, 2, 12 * s).fill({ color: 0x6b4a2b, alpha: 0.6 });
@@ -243,7 +243,7 @@ export class PondScene {
     const { w, h, theme } = this;
     const g = this.water;
     g.clear();
-    const top = h * 0.42;
+    const top = h * 0.52;
     g.rect(0, top, w, h - top).fill(theme.waterDeep);
     for (let i = 0; i < 9; i++) {
       const y = top + ((h - top) * i) / 9 + (((this.time * 6 + i * 13) % 14) * 0.2);
@@ -294,7 +294,7 @@ export class PondScene {
     const g = this.dock;
     g.clear();
     const s = this.scale();
-    const top = h * 0.44;
+    const top = h * 0.46;
     // Fishing chair
     const cx = w * 0.3;
     g.roundRect(cx - 16 * s, top - 22 * s, 32 * s, 6 * s, 2).fill(0xd64545);
@@ -308,7 +308,7 @@ export class PondScene {
     for (let i = 0; i < 6; i++) {
       const sway = 3 * Math.sin(this.time + i) * s;
       const rx = w * (0.62 + i * 0.05);
-      const ry = h * 0.42;
+      const ry = h * 0.5;
       g.moveTo(rx, ry).lineTo(rx + sway, ry - 36 * s).stroke({ width: 3 * s, color: theme.reed, cap: 'round' });
       g.circle(rx + sway, ry - 38 * s, 4 * s).fill(0x6b3f1f);
     }
