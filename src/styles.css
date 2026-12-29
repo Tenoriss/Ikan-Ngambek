@@ -418,3 +418,4 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 /* Preview gambar ikan di kartu tangkapan */
 .catch-preview { display: flex; justify-content: center; margin: 4px 0 2px; }
 .fish-preview { display: block; filter: drop-shadow(0 3px 0 rgba(29, 29, 29, 0.18)); }
+.dex-art { display: flex; justify-content: center; }

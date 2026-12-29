@@ -4,6 +4,7 @@ import { RARITY_ORDER } from '../game/config/rarity';
 import type { PlayerState } from '../game/state/playerState';
 import { Modal } from './Modal';
 import { RarityBadge } from './RarityBadge';
+import { FishPreview } from './FishPreview';
 
 export function FishdexModal({ state, onClose }: { state: PlayerState; onClose: () => void }) {
   const found = FISH_SPECIES.filter((f) => state.fishdex[f.id]).length;
@@ -30,6 +31,7 @@ export function FishdexModal({ state, onClose }: { state: PlayerState; onClose: 
           }
           return (
             <article key={f.id} className="dex-card">
+              <div className="dex-art"><FishPreview speciesId={f.id} size={104} /></div>
               <h3>{f.name}</h3>
               <RarityBadge rarity={f.rarity} />
               <p className="dex-desc">{f.description}</p>
