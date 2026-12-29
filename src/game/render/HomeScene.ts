@@ -3,6 +3,7 @@ import { HOME_INTERACTABLES, HOME_WORLD, cameraOffsetX, nearestInteractable, ste
 import { drawCharacter, PLAYER_PALETTE, type CharacterPalette } from './drawCharacter';
 import { drawMotorbike } from './drawMotorbike';
 import { drawMoon, drawStars, seeded as seededRng, starField, type Star } from './nightSky';
+import { WaterDisplacement, prefersReducedMotion } from './waterDisplacement';
 
 /**
  * Home hub scene. Side-on 2.5D village: the player's house, a shop stall, and the Ojek Pancing post.
@@ -15,6 +16,9 @@ const SHOP_PALETTE: CharacterPalette = { shirt: 0x3d7fd1, shirtDark: 0x2a5c99, h
 
 /** Deterministic pseudo-random so decorations stay in the same place between sessions. */
 const seeded = seededRng;
+
+/** Kekuatan distorsi scene rumah (lebih lembut dari air empang). */
+const HOME_WARP = 3;
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
@@ -47,6 +51,8 @@ export class HomeScene {
   private readonly dyn = new Graphics();
   private readonly clouds = new Graphics();
   private readonly stars = new Graphics();
+  /** Distorsi lembut seluruh scene (fatamorgana panas dan riak). */
+  private readonly warp = new WaterDisplacement(HOME_WARP);
   private readonly starList: Star[] = starField(90, 0.62, 23);
   private time = 0;
   private w = 0;
@@ -100,6 +106,11 @@ export class HomeScene {
     this.npcOjek.addChild(this.npcOjekBody, this.npcOjekRod);
     this.world.addChild(this.staticGfx, this.labels, this.motor, this.npcShop, this.npcOjek, this.dyn, this.player);
     app.stage.addChild(this.sky, this.stars, this.clouds, this.world, this.nightGfx);
+
+    this.warp.attach(app.stage);
+    const reduced = prefersReducedMotion();
+    this.warp.setEnabled(!reduced);
+    app.stage.filters = reduced ? [] : [this.warp.filter];
 
     app.ticker.add((t) => this.frame(t.deltaMS / 1000));
     this.relayout();
@@ -297,6 +308,7 @@ export class HomeScene {
       this.nearest = near;
       this.opts.onNearbyChange(near);
     }
+    this.warp.update(this.time, HOME_WARP);
     this.layout();
     this.drawActors();
     this.drawDynamic();

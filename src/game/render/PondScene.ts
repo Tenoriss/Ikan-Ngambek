@@ -36,6 +36,9 @@ const ROD_TIP_IDLE = { x: 58, y: -92 };
 const BOAT_X = 0.3;
 const BOAT_WATER_Y = 0.6;
 
+/** Kekuatan distorsi seluruh scene empang. */
+const POND_WARP = 3;
+
 export class PondScene {
   private app: Application | null = null;
   private destroyed = false;
@@ -43,6 +46,8 @@ export class PondScene {
   private readonly water = new Graphics();
   private readonly waterStatic = new Graphics();
   private readonly waterDistort = new WaterDisplacement(9);
+  /** Distorsi lembut seluruh scene empang (fatamorgana panas di atas air). */
+  private readonly sceneWarp = new WaterDisplacement(POND_WARP);
   private readonly swimmers = new Container();
   private readonly swimmerGfx: Graphics[] = [];
   private readonly dock = new Graphics();
@@ -114,8 +119,12 @@ export class PondScene {
       this.swimmers.addChild(g);
     }
     this.waterDistort.attach(stage);
-    this.water.filters = prefersReducedMotion() ? [] : [this.waterDistort.filter];
-    this.waterDistort.setEnabled(!prefersReducedMotion());
+    this.sceneWarp.attach(stage);
+    const reduced = prefersReducedMotion();
+    this.water.filters = reduced ? [] : [this.waterDistort.filter];
+    stage.filters = reduced ? [] : [this.sceneWarp.filter];
+    this.waterDistort.setEnabled(!reduced);
+    this.sceneWarp.setEnabled(!reduced);
     stage.addChild(this.backdrop, this.starGfx, this.waterStatic, this.water, this.swimmers, this.hookedGfx, this.dock, this.line, this.bobberGfx, this.character, this.nightGfx, this.lightGfx, this.fx, this.catchGfx);
 
     app.ticker.add((ticker) => this.frame(ticker.deltaMS / 1000));
@@ -279,6 +288,7 @@ export class PondScene {
     const machine = this.getMachine();
     this.phase = machine?.phase ?? 'idle';
     this.waterDistort.update(this.time, 9);
+    this.sceneWarp.update(this.time, POND_WARP);
     this.drawWater();
     this.drawSwimmers();
     this.drawDockDynamic();
