@@ -8,6 +8,7 @@ import { drawFish } from './drawFish';
 import { drawCharacter, type CharacterPose } from './drawCharacter';
 import { drawMoon, drawStars, starField, type Star } from './nightSky';
 import { WaterDisplacement, prefersReducedMotion } from './waterDisplacement';
+import { Roughness } from './roughness';
 import { themeFor, type LocationTheme } from './themes';
 
 /**
@@ -48,6 +49,8 @@ export class PondScene {
   private readonly waterDistort = new WaterDisplacement(9);
   /** Distorsi lembut seluruh scene empang (fatamorgana panas di atas air). */
   private readonly sceneWarp = new WaterDisplacement(POND_WARP);
+  /** Tekstur kasar (ringan, statis). */
+  private readonly rough = new Roughness(0.045);
   private readonly swimmers = new Container();
   private readonly swimmerGfx: Graphics[] = [];
   private readonly dock = new Graphics();
@@ -126,6 +129,7 @@ export class PondScene {
     this.waterDistort.setEnabled(!reduced);
     this.sceneWarp.setEnabled(!reduced);
     stage.addChild(this.backdrop, this.starGfx, this.waterStatic, this.water, this.swimmers, this.hookedGfx, this.dock, this.line, this.bobberGfx, this.character, this.nightGfx, this.lightGfx, this.fx, this.catchGfx);
+    this.rough.attach(stage);
 
     app.ticker.add((ticker) => this.frame(ticker.deltaMS / 1000));
     this.relayout();
@@ -237,6 +241,7 @@ export class PondScene {
     this.w = this.app.screen.width;
     this.h = this.app.screen.height;
     this.drawBackdrop();
+    this.rough.resize(this.w, this.h);
   }
 
   private drawBackdrop(): void {

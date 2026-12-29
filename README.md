@@ -23,6 +23,7 @@ Status: **Phase 1 — revisi hub-and-spoke + Admin Mode awal** (berjalan lokal d
 - Tidur: masuk rumah (E di pintu), pilih **Tidur sampai pagi** atau **Tidur sebentar sampai malam**. Stamina naik bertahap, dan kamu bisa **bangun kapan saja** lewat "Bangun sekarang".
 - Malam menampilkan bulan dan bintang di rumah dan empang.
 - Efek displacement (distorsi peta noise yang bergerak pelan) dipakai di rumah dan empang: air lebih kuat, seluruh scene lembut. Dimatikan jika sistem meminta gerakan dikurangi.
+- Tekstur **roughness** (grain halus) di rumah dan empang. Dibuat sekali dan tidak membebani frame.
 
 Saat ini hanya **Empang** yang tersedia. Lima lokasi lain (Danau Tenang, Sungai Deras, Rawa, Waduk Dalam, Laut) sudah punya data dan struktur pemilihan, tetapi ditandai "Belum tersedia".
 

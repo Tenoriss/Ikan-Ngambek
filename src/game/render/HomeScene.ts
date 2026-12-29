@@ -4,6 +4,7 @@ import { drawCharacter, PLAYER_PALETTE, type CharacterPalette } from './drawChar
 import { drawMotorbike } from './drawMotorbike';
 import { drawMoon, drawStars, seeded as seededRng, starField, type Star } from './nightSky';
 import { WaterDisplacement, prefersReducedMotion } from './waterDisplacement';
+import { Roughness } from './roughness';
 
 /**
  * Home hub scene. Side-on 2.5D village: the player's house, a shop stall, and the Ojek Pancing post.
@@ -53,6 +54,8 @@ export class HomeScene {
   private readonly stars = new Graphics();
   /** Distorsi lembut seluruh scene (fatamorgana panas dan riak). */
   private readonly warp = new WaterDisplacement(HOME_WARP);
+  /** Tekstur kasar (ringan, statis). */
+  private readonly rough = new Roughness(0.045);
   private readonly starList: Star[] = starField(90, 0.62, 23);
   private time = 0;
   private w = 0;
@@ -108,6 +111,7 @@ export class HomeScene {
     app.stage.addChild(this.sky, this.stars, this.clouds, this.world, this.nightGfx);
 
     this.warp.attach(app.stage);
+    this.rough.attach(app.stage);
     const reduced = prefersReducedMotion();
     this.warp.setEnabled(!reduced);
     app.stage.filters = reduced ? [] : [this.warp.filter];
@@ -129,6 +133,7 @@ export class HomeScene {
     this.h = this.app.screen.height;
     this.scale = Math.min(1.4, Math.max(0.7, Math.min(this.w / 520, this.h / 640)));
     this.drawSky();
+    this.rough.resize(this.w, this.h);
     this.clouds.alpha = this.night ? 0.3 : 1;
   }
 
