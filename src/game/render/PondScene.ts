@@ -6,11 +6,12 @@ import { RARITIES } from '../config/rarity';
 import { FISH_SPECIES } from '../config/fish';
 import { drawFish } from './drawFish';
 import { drawCharacter, type CharacterPose } from './drawCharacter';
-import { drawMoon, drawStars, starField, type Star } from './nightSky';
+import { drawMoon, drawStars, seeded, starField, type Star } from './nightSky';
 import { WaterDisplacement, prefersReducedMotion } from './waterDisplacement';
 import { Roughness } from './roughness';
 import { configureHalo, mixTowards, scatterPalette, scatterTint } from './subsurface';
 import { causticTexture, fresnelTexture, glowSprite, softShadow, specularStrip } from './surfaceFx';
+import { barkLines, canopySpeckle, grassBlades } from './surfaceDetail';
 import { PLAYER_PALETTE } from './drawCharacter';
 import { themeFor, type LocationTheme } from './themes';
 
@@ -306,7 +307,13 @@ export class PondScene {
       g.rect(w * tx - 5 * s, h * ty + tr * 0.6 * s, 10 * s, h * 0.14).fill(0x7a4d2a);
       g.circle(w * tx, h * ty + tr * 0.1 * s, tr * s).fill(theme.treeLeaf);
       g.circle(w * tx - 12 * s, h * ty + tr * 0.4 * s, tr * 0.7 * s).fill(mixColor(theme.treeLeaf, 0x000000, 0.12));
+      const rnd = seeded(Math.round(tx * 1000));
+      barkLines(g, w * tx - 5 * s, h * ty + tr * 0.6 * s, h * ty + tr * 0.6 * s + h * 0.14, 10 * s, rnd, 3);
+      canopySpeckle(g, w * tx, h * ty + tr * 0.1 * s, tr * s, rnd, 34);
+      canopySpeckle(g, w * tx - 12 * s, h * ty + tr * 0.4 * s, tr * 0.7 * s, rnd, 16);
     }
+    // Helai rumput di tepi bank
+    grassBlades(g, 0, w, h * 0.4, h * 0.52, seeded(19), Math.round(w / 3), [0x5f9a48, 0x9ad46a, 0x4d8a3a]);
     this.drawDockStatic();
   }
 

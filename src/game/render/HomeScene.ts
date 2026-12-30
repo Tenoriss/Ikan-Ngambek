@@ -7,6 +7,7 @@ import { WaterDisplacement, prefersReducedMotion } from './waterDisplacement';
 import { Roughness } from './roughness';
 import { configureHalo, scatterPalette, scatterTint } from './subsurface';
 import { glowSprite, softShadow } from './surfaceFx';
+import { barkLines, canopySpeckle, grassBlades, mountainFacets } from './surfaceDetail';
 
 /**
  * Home hub scene. Side-on 2.5D village: the player's house, a shop stall, and the Ojek Pancing post.
@@ -188,6 +189,10 @@ export class HomeScene {
     g.poly([0, 330, 260, 240, 520, 310, 820, 220, 1120, 300, 1460, 230, 1800, 300, 2100, 250, 2400, 320, 2400, 420, 0, 420]).fill(0x8fc98a);
     g.poly([0, 370, 380, 310, 700, 370, 1000, 300, 1400, 380, 1800, 320, 2200, 370, 2400, 340, 2400, 430, 0, 430]).fill(0x6fb06a);
 
+    // Tekstur gunung: guratan dan sisi terang-gelap di punggung.
+    mountainFacets(g, [0, 330, 260, 240, 520, 310, 820, 220, 1120, 300, 1460, 230, 1800, 300, 2100, 250, 2400, 320], rnd, 420);
+    mountainFacets(g, [0, 370, 380, 310, 700, 370, 1000, 300, 1400, 380, 1800, 320, 2200, 370, 2400, 340], rnd, 430);
+
     // Grass field and dirt road
     g.rect(0, 380, W, 240).fill(0x7cb85a);
     for (let x = 0; x < W; x += 40) g.rect(x + rnd() * 20, 392 + rnd() * 60, 14, 4).fill({ color: 0x5f9a48, alpha: 0.7 });
@@ -196,18 +201,27 @@ export class HomeScene {
     g.rect(0, 570, W, 6).fill(0xb98f57);
     for (let x = 0; x < W; x += 26) g.circle(x + rnd() * 18, 490 + rnd() * 70, 2 + rnd() * 2).fill({ color: 0xc49a62, alpha: 0.8 });
 
+    // Helai rumput di padang (statis, sebelum jalan)
+    grassBlades(g, 0, W, 385, 470, rnd, 900, [0x5f9a48, 0x9ad46a, 0x6fae50, 0x4d8a3a]);
+
     // Trees (drawn behind everything at the back)
     for (const tx of [60, 1150, 1900, 2250, 2360]) {
       g.rect(tx - 8, 330, 16, 70).fill(0x7a4d2a);
+      barkLines(g, tx - 8, 330, 400, 16, rnd, 4);
       g.circle(tx, 300, 50).fill(0x3f8f3a);
       g.circle(tx - 26, 320, 34).fill(0x2f7a32);
       g.circle(tx + 28, 322, 32).fill(0x367f36);
+      canopySpeckle(g, tx, 300, 50, rnd, 40);
+      canopySpeckle(g, tx - 26, 320, 34, rnd, 24);
+      canopySpeckle(g, tx + 28, 322, 32, rnd, 22);
     }
 
     // Bushes and rocks
     for (const [bx, by] of [[660, 470], [1300, 470], [1820, 470], [2060, 470]]) {
       g.circle(bx, by, 22).fill(0x3d8a3a);
       g.circle(bx + 20, by + 4, 16).fill(0x4a9a44);
+      canopySpeckle(g, bx, by, 22, rnd, 16);
+      canopySpeckle(g, bx + 20, by + 4, 16, rnd, 10);
     }
     for (const [rx, ry] of [[1240, 556], [2150, 552]]) g.ellipse(rx, ry, 18, 9).fill(0x9a9080);
 
