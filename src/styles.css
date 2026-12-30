@@ -455,27 +455,12 @@ h1, h2, h3, h4, .logo, button, .chip-btn, .menu-item strong, .stat-value, .hud-p
 /* ---------- Layar depan (sebelum login) ---------- */
 .title-screen {
   position: relative; min-height: 100%; height: 100%; overflow: hidden; display: grid; grid-template-rows: 1fr auto; justify-items: center;
-  background: linear-gradient(#8fd9ee 0%, #cdf0f7 55%, #e9f8e0 100%);
+  background-color: #bfe9f5; background-size: cover; background-position: center; background-repeat: no-repeat;
 }
-.title-sky { position: absolute; inset: 0; pointer-events: none; }
-.title-sun { position: absolute; top: 8%; right: 12%; width: 96px; height: 96px; border-radius: 50%; background: radial-gradient(circle, #fff7c2, #ffd23f 70%); box-shadow: 0 0 60px 18px rgba(255, 230, 120, 0.45); }
-.title-cloud { position: absolute; width: 130px; height: 40px; border-radius: 40px; background: #fff; opacity: 0.9; animation: title-drift 40s linear infinite; }
-.title-cloud::before, .title-cloud::after { content: ''; position: absolute; background: #fff; border-radius: 50%; }
-.title-cloud::before { width: 56px; height: 56px; left: 22px; top: -26px; }
-.title-cloud::after { width: 42px; height: 42px; left: 66px; top: -18px; }
-.title-cloud.c1 { top: 16%; left: -150px; }
-.title-cloud.c2 { top: 28%; left: -150px; animation-duration: 58s; animation-delay: -20s; transform: scale(0.7); }
-.title-cloud.c3 { top: 10%; left: -150px; animation-duration: 70s; animation-delay: -35s; transform: scale(0.85); }
-@keyframes title-drift { from { transform: translateX(0); } to { transform: translateX(calc(100vw + 300px)); } }
-.title-art { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 62%; pointer-events: none; }
-.title-fish { position: absolute; font-size: 34px; pointer-events: none; animation: title-bob 3.2s ease-in-out infinite alternate; filter: drop-shadow(0 3px 0 rgba(0,0,0,0.12)); }
-.title-fish.f1 { left: 14%; top: 56%; }
-.title-fish.f2 { right: 16%; top: 62%; font-size: 28px; animation-delay: -1.4s; }
-@keyframes title-bob { from { transform: translateY(0) rotate(-4deg); } to { transform: translateY(-14px) rotate(4deg); } }
 
 .title-panel {
   position: relative; z-index: 2; margin-top: auto; width: min(440px, calc(100% - 32px)); margin-bottom: 26px;
-  background: var(--paper); border: 3px solid var(--ink); border-radius: 26px; box-shadow: var(--shadow); padding: 18px 20px 16px;
+  background: rgba(255, 249, 236, 0.94); border: 3px solid var(--ink); border-radius: 26px; box-shadow: var(--shadow); padding: 18px 20px 16px;
   text-align: center; display: grid; justify-items: center; gap: 6px;
 }
 .title-logo { margin: 0; font-size: 40px; letter-spacing: 0.5px; color: var(--orange-dark); text-shadow: 2px 2px 0 var(--gold); font-family: var(--font-display); }
@@ -490,5 +475,4 @@ h1, h2, h3, h4, .logo, button, .chip-btn, .menu-item strong, .stat-value, .hud-p
   .title-panel { margin-bottom: 40px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .title-cloud, .title-fish { animation: none; }
-}
+  }

@@ -123,7 +123,7 @@ Admin Mode (sesi ini, belum di-commit pada saat catatan ini ditulis):
 **Alur masuk (layar depan)**
 - Buka game → layar depan (`TitleScreen`): logo, ilustrasi kampung dan empang (SVG inline), tiga langkah cara main, dan tombol **Mulai Main**. Login/daftar muncul setelah Mulai (`AuthScreen`, tombol ← Kembali).
 - Jika ada pesan (mis. sesi habis), langsung ke login agar pesan tidak hilang.
-- Ilustrasi dibuat dari SVG dan animasi CSS (awan, ikan melayang), tanpa aset gambar eksternal; `prefers-reduced-motion` mematikan animasi.
+- Latar layar depan: `public/title/title-bg.png` (ilustrasi cat air kampung, dibuat dengan generate_image, dipilih pengguna dari 2 opsi). Dipasang sebagai `background-image` cover; panel judul di bawah tengah dibuat semi-transparan. Gambar lokal, jadi tetap jalan offline.
 
 **Tipografi**
 - Teks biasa: Nunito (400, 600, 800). Judul, tombol, dan label: Baloo 2 (600, 700, 800). Dipasang lewat `@fontsource` dari npm (sandbox tidak bisa akses CDN Google Fonts). Diimpor di `src/main.tsx`.
