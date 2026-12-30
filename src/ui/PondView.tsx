@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { PondScene } from '../game/render/PondScene';
 import type { GameController } from '../game/gameController';
+import { ambienceFor } from '../audio/audioManager';
+import { useAudio } from './audioContext';
 
 /** Hosts the PixiJS canvas and connects it to the controller (frame ticks and session events). */
 export function PondView({ controller, night = false }: { controller: GameController; night?: boolean }) {
@@ -11,6 +13,12 @@ export function PondView({ controller, night = false }: { controller: GameContro
     sceneRef.current?.setNight(night);
   }, [night]);
   const ref = useRef<HTMLDivElement>(null);
+  const audio = useAudio();
+  // Ambience lokasi (loop) selama berada di area memancing; berhenti saat keluar.
+  useEffect(() => {
+    audio.playAmbience(ambienceFor('empang'));
+    return () => audio.stopAmbience();
+  }, [audio]);
 
   useEffect(() => {
     const host = ref.current;

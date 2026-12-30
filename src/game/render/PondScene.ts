@@ -117,6 +117,8 @@ export class PondScene {
   private departAge = -1;
   private departSpeed = 0;
   private phase: FishingPhase = 'idle';
+  /** Sampai waktu ini karakter memakai pose kemenangan (setelah ikan tertangkap). */
+  private winUntil = 0;
   private frameListener: ((dt: number) => void) | undefined;
 
   /** Ilustrasi latar lokasi (public/assets/locations). Gagal dimuat = latar warna tema tetap dipakai. */
@@ -231,6 +233,7 @@ export class PondScene {
         this.runLevel = 0;
         break;
       case 'caught': {
+        this.winUntil = this.time + 1.6;
         const species = FISH_SPECIES.find((f) => f.id === e.result.speciesId);
         this.catchAnim = {
           speciesId: e.result.speciesId,
@@ -558,7 +561,9 @@ export class PondScene {
     const phase = machine?.phase ?? 'idle';
     let pose: CharacterPose = 'idle';
     let tip = { ...ROD_TIP_IDLE };
-    if (phase === 'casting') {
+    if (this.time < this.winUntil) {
+      pose = 'win';
+    } else if (phase === 'casting') {
       pose = 'casting';
       const p = machine?.castPower ?? 0;
       tip = { x: lerp(20, 80, p), y: lerp(-40, -110, p) };
@@ -569,7 +574,7 @@ export class PondScene {
       pose = 'reeling';
       tip = { x: 84 + Math.sin(this.time * 9) * 2, y: -84 };
     }
-    const state = { pose, time: this.time, rodTipX: tip.x, rodTipY: tip.y, sitting: true };
+    const state = { pose, time: this.time, rodTipX: tip.x, rodTipY: tip.y, sitting: true, showRod: pose !== 'win' };
     drawCharacter(this.body, this.rod, state);
     // Halo di belakang karakter: tepi hangat (siang) atau dingin (malam).
     this.bodyHalo.scale.set(1.06);

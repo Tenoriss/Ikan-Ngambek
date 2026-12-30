@@ -1,6 +1,6 @@
 import type { Graphics } from 'pixi.js';
 
-export type CharacterPose = 'idle' | 'walk' | 'casting' | 'waiting' | 'reeling';
+export type CharacterPose = 'idle' | 'walk' | 'casting' | 'waiting' | 'reeling' | 'win';
 
 export interface CharacterPalette {
   shirt: number;
@@ -49,10 +49,18 @@ export function drawCharacter(body: Graphics, rod: Graphics, state: CharacterPos
   const walking = state.pose === 'walk';
   const swing = walking ? Math.sin(state.walkPhase ?? 0) * 6 : 0;
   const breathe = Math.sin(state.time * 2.2) * 1.2;
-  const bob = (state.pose === 'reeling' ? Math.sin(state.time * 9) * 1.5 : breathe * 0.4) + (walking ? Math.abs(Math.cos(state.walkPhase ?? 0)) * -1.5 : 0);
+  // Pose kemenangan: kedua lengan naik dan karakter melompat kecil.
+  const win = state.pose === 'win';
+  const hop = win ? -Math.abs(Math.sin(state.time * 7)) * 6 : 0;
+  const bob = (state.pose === 'reeling' ? Math.sin(state.time * 9) * 1.5 : breathe * 0.4) + (walking ? Math.abs(Math.cos(state.walkPhase ?? 0)) * -1.5 : 0) + hop;
 
-  // Back arm (swings opposite to the front leg)
-  body.roundRect(-12 - swing * 0.5, -50 + bob, 6, 22, 3).fill(pal.shirtDark);
+  // Back arm (swings opposite to the front leg; raised when winning)
+  if (win) {
+    body.moveTo(-11, -48 + bob).lineTo(-15, -94 + bob).stroke({ width: 6, color: pal.shirt, cap: 'round' });
+    body.circle(-15, -94 + bob, 3.5).fill(0xffd3a5);
+  } else {
+    body.roundRect(-12 - swing * 0.5, -50 + bob, 6, 22, 3).fill(pal.shirtDark);
+  }
 
   if (state.sitting) {
     // Seated: thighs run forward at hip height, shins drop to the dock.
@@ -84,7 +92,11 @@ export function drawCharacter(body: Graphics, rod: Graphics, state: CharacterPos
     body.circle(-4, -66 + bob, 1.8).fill(0x1d1d1d);
     body.circle(5, -66 + bob, 1.8).fill(0x1d1d1d);
   }
-  body.moveTo(-3, -58 + bob).quadraticCurveTo(0, -56 + bob, 3, -58 + bob).stroke({ width: 1.4, color: 0x7a3b2a });
+  if (win) {
+    body.moveTo(-4, -60 + bob).quadraticCurveTo(0, -55 + bob, 4, -60 + bob).stroke({ width: 1.6, color: 0x7a3b2a });
+  } else {
+    body.moveTo(-3, -58 + bob).quadraticCurveTo(0, -56 + bob, 3, -58 + bob).stroke({ width: 1.4, color: 0x7a3b2a });
+  }
 
   // Hat
   body.ellipse(0, -76 + bob, 22, 5).fill(pal.hat);
@@ -92,11 +104,11 @@ export function drawCharacter(body: Graphics, rod: Graphics, state: CharacterPos
   body.roundRect(-11, -81 + bob, 22, 3, 1).fill(pal.hatBand);
 
   // Front arm (holds the rod when fishing; swings when walking)
-  const hand = { x: CHARACTER_HAND.x - swing * 0.5, y: CHARACTER_HAND.y + bob };
+  const hand = win ? { x: 15, y: -94 + bob } : { x: CHARACTER_HAND.x - swing * 0.5, y: CHARACTER_HAND.y + bob };
   body.moveTo(8, -48 + bob).lineTo(hand.x, hand.y).stroke({ width: 6, color: pal.shirt, cap: 'round' });
   body.circle(hand.x, hand.y, 3.5).fill(0xffd3a5);
 
-  if (state.showRod !== false) {
+  if (state.showRod !== false && !win) {
     const tip = { x: state.rodTipX, y: state.rodTipY };
     const mid = { x: (hand.x + tip.x) / 2, y: Math.min(hand.y, tip.y) - 4 };
     rod.moveTo(hand.x, hand.y).quadraticCurveTo(mid.x, mid.y, tip.x, tip.y).stroke({ width: 3, color: 0x7c4a1e, cap: 'round' });

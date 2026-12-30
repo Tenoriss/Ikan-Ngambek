@@ -20,6 +20,10 @@ export const MUSIC = {
   empang: 'music/empang',
 } as const;
 
+/** Ambience loop per lokasi: public/audio/ambience/<lokasi>.mp3. File yang belum ada dilewati diam-diam. */
+export type AmbienceKey = `ambience/${string}`;
+export const ambienceFor = (locationId: string): AmbienceKey => `ambience/${locationId}`;
+
 export type SfxKey = (typeof SFX)[keyof typeof SFX];
 export type MusicKey = (typeof MUSIC)[keyof typeof MUSIC];
 
@@ -46,6 +50,8 @@ export class AudioManager {
   private missing = new Set<string>();
   private music: ReturnType<AudioBackend['create']> | null = null;
   private musicKey: MusicKey | null = null;
+  private ambience: ReturnType<AudioBackend['create']> | null = null;
+  private ambienceKey: AmbienceKey | null = null;
 
   constructor(
     private readonly basePath = '/audio/',
@@ -65,6 +71,7 @@ export class AudioManager {
     if (this.music) {
       this.music.volume = this.settings.muted ? 0 : this.settings.musicVolume;
     }
+    if (this.ambience) this.ambience.volume = this.ambienceVolume();
     this.persist?.(this.settings);
   }
 
@@ -100,6 +107,33 @@ export class AudioManager {
     } catch {
       this.music = null;
     }
+  }
+
+  /** Ambience ikut volume musik (sedikit lebih pelan agar tidak menutupi efek). */
+  private ambienceVolume(): number {
+    return this.settings.muted ? 0 : this.settings.musicVolume * 0.6;
+  }
+
+  playAmbience(key: AmbienceKey): void {
+    if (!this.backend || this.ambienceKey === key) return;
+    this.stopAmbience();
+    this.ambienceKey = key;
+    try {
+      const a = this.backend.create(this.url(key));
+      a.loop = true;
+      a.volume = this.ambienceVolume();
+      this.ambience = a;
+      const p = a.play();
+      if (p && typeof (p as Promise<void>).catch === 'function') (p as Promise<void>).catch(() => undefined);
+    } catch {
+      this.ambience = null;
+    }
+  }
+
+  stopAmbience(): void {
+    this.ambience?.pause();
+    this.ambience = null;
+    this.ambienceKey = null;
   }
 
   stopMusic(): void {
