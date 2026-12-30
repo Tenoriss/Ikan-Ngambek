@@ -148,4 +148,19 @@ CREATE TABLE IF NOT EXISTS tournament_rewards (
   UNIQUE (room_id, account_id)
 );
 CREATE INDEX IF NOT EXISTS tournament_rewards_pending ON tournament_rewards (account_id) WHERE claimed_at IS NULL;
+CREATE TABLE IF NOT EXISTS tournament_seeds (
+  id SERIAL PRIMARY KEY,
+  room_id INTEGER NOT NULL REFERENCES tournament_rooms(id) ON DELETE CASCADE,
+  fish_id TEXT NOT NULL,
+  spot_id INTEGER NOT NULL,
+  placed_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS tournament_seeds_room ON tournament_seeds (room_id);
+CREATE TABLE IF NOT EXISTS tournament_announcements (
+  id SERIAL PRIMARY KEY,
+  room_id INTEGER NOT NULL REFERENCES tournament_rooms(id) ON DELETE CASCADE,
+  text TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS tournament_announcements_room ON tournament_announcements (room_id);
 `;

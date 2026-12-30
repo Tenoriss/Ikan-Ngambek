@@ -178,7 +178,7 @@ export function GameShell({
         />
       )}
       {panel === 'karakter' && <EquipmentModal state={state} onClose={() => setPanel(null)} />}
-      {panel === 'turnamen' && <TournamentModal state={state} onClose={() => setPanel(null)} />}
+      {panel === 'turnamen' && <TournamentModal state={state} store={store} isAdmin={account.role === 'ADMIN'} onClose={() => setPanel(null)} />}
       {panel === 'profil' && (
         <ProfileModal
           state={state}

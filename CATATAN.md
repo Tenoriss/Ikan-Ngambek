@@ -255,3 +255,10 @@ Tes balance (sebelum revisi): 300 seed, bot pegang-tegangan, joran Bambu Sederha
 - Batas 3 hadiah per akun per hari (WIB, UTC+7). Hadiah dibuat saat room berakhir, idempoten per room dan akun.
 - Klaim lewat `POST /api/me/tournament-rewards/claim`, atomik (`claimed_at`), satu kali per hadiah.
 - Belum: daftar ikan dev turnamen, tebaran admin, layar turnamen UI yang tersambung server, panel admin laptop, biaya 1000 coin (menunggu saldo server).
+
+### Turnamen tersambung ke server (tahap 3)
+- Daftar ikan turnamen dev di `src/shared/tournamentFish.ts` (5 jenis, jatah per jenis, ikan langka hanya dari tebaran). Titik tebar: 6 titik tetap. Maks 12 tebaran per turnamen.
+- Admin: `POST /api/admin/tournament-rooms/:id/seeds` (`fishId`, `spotId`). Dicatat di audit log. Setiap tebaran dan perubahan status diumumkan lewat `tournament_announcements`.
+- `TournamentModal.tsx` memakai API asli: buat, gabung dengan kode, ruang tunggu, layar main (sinkron tiap 3 detik, hitung mundur), tebar (admin), hasil akhir. Kode room disimpan di localStorage (`fishingKampung:turnamen:kode`) agar bisa masuk lagi setelah putus.
+- Hadiah diklaim sekali di layar hasil dan menambah saldo lokal lewat `addLedger` tipe `coin_adjust`.
+- Belum: ikan turnamen belum muncul di scene memancing (tebaran baru tercatat di server dan UI); aturan "ikan turnamen tidak bisa dijual" belum dijaga di sisi klien; panel admin khusus laptop belum ada; biaya 1000 coin ditunda.

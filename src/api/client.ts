@@ -1,4 +1,4 @@
-import type { AccountView, GrantView, PublicConfig } from '../shared/contracts';
+import type { AccountView, GrantView, PublicConfig, TournamentClaimView, TournamentRoomView } from '../shared/contracts';
 
 /**
  * Klien API tipis. Semua URL relatif: di dev diproksi Vite ke backend, di produksi satu origin.
@@ -49,6 +49,16 @@ export const api = {
   reportSale: (ledgerRef: string, coins: number) => request<{ recorded: boolean }>('POST', '/api/telemetry/sale', { ledgerRef, coins }),
   pendingGrants: () => request<{ grants: GrantView[] }>('GET', '/api/me/grants'),
   claimGrant: (id: string) => request<{ grant: GrantView }>('POST', `/api/me/grants/${encodeURIComponent(id)}/claim`, {}),
+
+  // Turnamen (server sebagai sumber kebenaran)
+  createTournamentRoom: (locationId: string, durationMin: number) => request<{ room: TournamentRoomView }>('POST', '/api/admin/tournament-rooms', { locationId, durationMin }),
+  startTournamentRoom: (id: number) => request<{ room: TournamentRoomView }>('POST', `/api/admin/tournament-rooms/${id}/start`, {}),
+  cancelTournamentRoom: (id: number) => request<{ room: TournamentRoomView }>('POST', `/api/admin/tournament-rooms/${id}/cancel`, {}),
+  seedTournamentFish: (id: number, fishId: string, spotId: number) => request<{ seeds: TournamentRoomView['seeds'] }>('POST', `/api/admin/tournament-rooms/${id}/seeds`, { fishId, spotId }),
+  joinTournamentRoom: (code: string) => request<{ room: TournamentRoomView }>('POST', '/api/tournament-rooms/join', { code }),
+  leaveTournamentRoom: (id: number) => request<{ ok: true }>('POST', `/api/tournament-rooms/${id}/leave`, {}),
+  getTournamentRoom: (id: number) => request<{ room: TournamentRoomView }>('GET', `/api/tournament-rooms/${id}`),
+  claimTournamentRewards: () => request<TournamentClaimView>('POST', '/api/me/tournament-rewards/claim', {}),
 
   // DEV (hanya ADMIN; server memvalidasi)
   devTeleport: (locationId: string) => request<{ locationId: string; name: string }>('POST', '/api/dev/teleport', { locationId }),

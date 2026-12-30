@@ -1,6 +1,11 @@
 import { randomBytes } from 'node:crypto';
 import type { Db } from '../db/database';
 import { ConflictError, HttpError, badRequest, conflict, notFound } from '../http/errors';
+import {
+  TOURNAMENT_SEED_LIMIT,
+  TOURNAMENT_SPOTS,
+  findTournamentFish,
+} from '../../shared/tournamentFish';
 
 /**
  * Room turnamen (server sebagai sumber kebenaran). Aturan dari brief:
@@ -57,9 +62,23 @@ export interface RoomRow {
   endsAt: string | null;
 }
 
+export interface SeedView {
+  id: number;
+  fishId: string;
+  spotId: number;
+}
+
+export interface AnnouncementView {
+  id: number;
+  text: string;
+  at: string;
+}
+
 export interface RoomView extends RoomRow {
   players: string[];
   standings: Standing[];
+  seeds: SeedView[];
+  announcements: AnnouncementView[];
   isAdmin: boolean;
   isMember: boolean;
 }
@@ -110,6 +129,7 @@ export async function finishExpiredRooms(db: Db, now = new Date()): Promise<void
     const members = await playersOf(db, room.id);
     if (members.length < REWARD_MIN_PLAYERS) continue;
     const ranked = await standingsOf(db, room);
+    await announce(db, room.id, `Turnamen selesai. Juara: ${ranked[0]?.username ?? '-'}`, now);
     for (let i = 0; i < Math.min(3, ranked.length); i++) {
       const winner = await db.query<{ id: number }>('SELECT id FROM accounts WHERE username = $1', [ranked[i].username]);
       if (!winner[0]) continue;
@@ -157,6 +177,7 @@ export async function createRoom(
         `INSERT INTO tournament_rooms (code, location_id, admin_id, duration_min) VALUES ($1, $2, $3, $4) RETURNING ${ROOM_COLUMNS}`,
         [generateRoomCode(), input.locationId, input.adminId, input.durationMin],
       );
+      await announce(db, rows[0].id, `Turnamen dibuat. Kode room ${rows[0].code}`, now);
       return toRow(rows[0]);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -207,12 +228,35 @@ export async function standingsOf(db: Db, room: RoomRow): Promise<Standing[]> {
   return rankStandings(rows.map((r) => ({ username: r.username, totalWeight: Number(r.total ?? 0), heaviest: Number(r.best ?? 0) })));
 }
 
+/** Pengumuman untuk semua pemain room (dibuat otomatis oleh server, bukan dari klien). */
+export async function announce(db: Db, roomId: number, text: string, now = new Date()): Promise<void> {
+  await db.query('INSERT INTO tournament_announcements (room_id, text, created_at) VALUES ($1, $2, $3)', [roomId, text, now]);
+}
+
+async function announcementsOf(db: Db, roomId: number): Promise<AnnouncementView[]> {
+  const rows = await db.query<{ id: number; text: string; created_at: Date }>(
+    'SELECT id, text, created_at FROM tournament_announcements WHERE room_id = $1 ORDER BY id DESC LIMIT 10',
+    [roomId],
+  );
+  return rows.reverse().map((r) => ({ id: r.id, text: r.text, at: new Date(r.created_at).toISOString() }));
+}
+
+async function seedsOf(db: Db, roomId: number): Promise<SeedView[]> {
+  const rows = await db.query<{ id: number; fish_id: string; spot_id: number }>(
+    'SELECT id, fish_id, spot_id FROM tournament_seeds WHERE room_id = $1 ORDER BY id',
+    [roomId],
+  );
+  return rows.map((r) => ({ id: r.id, fishId: r.fish_id, spotId: r.spot_id }));
+}
+
 export async function viewRoom(db: Db, room: RoomRow, accountId: number): Promise<RoomView> {
   const players = await playersOf(db, room.id);
   return {
     ...room,
     players: players.map((p) => p.username),
     standings: await standingsOf(db, room),
+    seeds: await seedsOf(db, room.id),
+    announcements: await announcementsOf(db, room.id),
     isAdmin: room.adminId === accountId,
     isMember: players.some((p) => p.accountId === accountId),
   };
@@ -260,7 +304,38 @@ export async function startRoom(db: Db, input: { roomId: number; adminId: number
     [room.id, now, ends],
   );
   if (!rows[0]) throw conflict('Room sudah berubah status, muat ulang');
+  await announce(db, room.id, `Turnamen dimulai dengan ${count} pemain. Waktu ${room.durationMin} menit`, now);
   return toRow(rows[0]);
+}
+
+/**
+ * Admin menebar ikan turnamen ke titik di peta. Hanya room menunggu/aktif, dibatasi jatah per jenis
+ * dan total tebaran. Setiap tebaran diumumkan ke semua pemain.
+ */
+export async function seedFish(
+  db: Db,
+  input: { roomId: number; adminId: number; fishId: string; spotId: number },
+  now = new Date(),
+): Promise<SeedView[]> {
+  await finishExpiredRooms(db, now);
+  const room = await loadById(db, input.roomId);
+  if (!room) throw notFound('Room tidak ditemukan');
+  requireOwner(room, input.adminId);
+  if (room.status !== 'waiting' && room.status !== 'active') throw conflict('Room ini sudah selesai');
+  const fish = findTournamentFish(input.fishId);
+  if (!fish) throw badRequest('Ikan turnamen tidak dikenal');
+  const spot = TOURNAMENT_SPOTS.find((x) => x.id === input.spotId);
+  if (!spot) throw badRequest('Titik tebar tidak dikenal');
+  const existing = await seedsOf(db, room.id);
+  if (existing.length >= TOURNAMENT_SEED_LIMIT) throw conflict(`Tebaran maksimal ${TOURNAMENT_SEED_LIMIT} ekor per turnamen`);
+  const ofSpecies = existing.filter((s) => s.fishId === fish.id).length;
+  if (ofSpecies >= fish.quota) throw conflict(`Jatah ${fish.name} sudah habis (${fish.quota} ekor)`);
+  await db.query(
+    'INSERT INTO tournament_seeds (room_id, fish_id, spot_id, placed_at) VALUES ($1, $2, $3, $4)',
+    [room.id, fish.id, spot.id, now],
+  );
+  await announce(db, room.id, `Admin menebar ${fish.name} di titik ${spot.label}`, now);
+  return seedsOf(db, room.id);
 }
 
 export async function cancelRoom(db: Db, input: { roomId: number; adminId: number }): Promise<RoomRow> {

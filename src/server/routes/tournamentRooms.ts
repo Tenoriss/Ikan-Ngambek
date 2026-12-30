@@ -7,6 +7,7 @@ import {
   getRoomForViewer,
   joinRoom,
   leaveRoom,
+  seedFish,
   startRoom,
   validateDuration,
   viewRoom,
@@ -66,6 +67,26 @@ export function tournamentRoomRoutes({ db }: RouteDeps): RouteDef[] {
           ip: ctx.ip,
         });
         return { body: { room: await viewRoom(db, room, ctx.actor!.id) } };
+      },
+    },
+    {
+      method: 'POST' as const,
+      path: '/api/admin/tournament-rooms/:id/seeds',
+      access: 'admin' as const,
+      handler: async (ctx): Promise<HandlerResult> => {
+        const roomId = roomIdOf(ctx.params.id);
+        const body = asObject(ctx.body);
+        const fishId = asString(body.fishId, 'fishId', 1, 40);
+        const spotId = asInt(body.spotId, 'spotId', 1, 99);
+        const seeds = await seedFish(db, { roomId, adminId: ctx.actor!.id, fishId, spotId });
+        await recordAudit(db, {
+          actor: actorOf(ctx),
+          action: 'tournament_room.seed',
+          target: String(roomId),
+          details: { fishId, spotId },
+          ip: ctx.ip,
+        });
+        return { status: 201, body: { seeds } };
       },
     },
     {

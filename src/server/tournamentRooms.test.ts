@@ -232,3 +232,61 @@ describe('hadiah turnamen', () => {
     expect(wibDayStart(now).toISOString()).toBe('2026-12-29T17:00:00.000Z');
   });
 });
+
+describe('tebaran admin dan pengumuman', () => {
+  async function adminRoom() {
+    const admin = await account('adminTebar', 'ADMIN');
+    const created = await call('POST', '/api/admin/tournament-rooms', { body: { locationId: 'empang', durationMin: 5 }, cookie: admin.cookie });
+    expect(created.status).toBe(201);
+    return { admin, roomId: created.body.room.id as number, code: created.body.room.code as string };
+  }
+
+  it('jatah per jenis dibatasi (Toman hanya 1 ekor)', async () => {
+    const { admin, roomId } = await adminRoom();
+    const ok = await call('POST', `/api/admin/tournament-rooms/${roomId}/seeds`, { body: { fishId: 'tf_toman', spotId: 3 }, cookie: admin.cookie });
+    expect(ok.status).toBe(201);
+    expect(ok.body.seeds).toHaveLength(1);
+    const over = await call('POST', `/api/admin/tournament-rooms/${roomId}/seeds`, { body: { fishId: 'tf_toman', spotId: 4 }, cookie: admin.cookie });
+    expect(over.status).toBe(409);
+  });
+
+  it('ikan atau titik yang tidak dikenal ditolak', async () => {
+    const { admin, roomId } = await adminRoom();
+    const badFish = await call('POST', `/api/admin/tournament-rooms/${roomId}/seeds`, { body: { fishId: 'ikan_mujair', spotId: 1 }, cookie: admin.cookie });
+    expect(badFish.status).toBe(400);
+    const badSpot = await call('POST', `/api/admin/tournament-rooms/${roomId}/seeds`, { body: { fishId: 'tf_patin', spotId: 42 }, cookie: admin.cookie });
+    expect(badSpot.status).toBe(400);
+  });
+
+  it('pemain tidak bisa menebar ikan', async () => {
+    const { roomId } = await adminRoom();
+    const player = await account('pemainTebar');
+    const res = await call('POST', `/api/admin/tournament-rooms/${roomId}/seeds`, { body: { fishId: 'tf_patin', spotId: 1 }, cookie: player.cookie });
+    expect(res.status).toBe(403);
+  });
+
+  it('tebaran muncul di room dan diumumkan ke pemain', async () => {
+    const { admin, roomId, code } = await adminRoom();
+    const player = await account('pemainUmum');
+    await call('POST', '/api/tournament-rooms/join', { body: { code }, cookie: player.cookie });
+    await call('POST', `/api/admin/tournament-rooms/${roomId}/seeds`, { body: { fishId: 'tf_arwana', spotId: 2 }, cookie: admin.cookie });
+    const view = await call('GET', `/api/tournament-rooms/${roomId}`, { cookie: player.cookie });
+    expect(view.body.room.seeds[0]).toMatchObject({ fishId: 'tf_arwana', spotId: 2 });
+    const texts: string[] = view.body.room.announcements.map((a: { text: string }) => a.text);
+    expect(texts.some((t) => t.includes('Arwana Kampung'))).toBe(true);
+    expect(texts.some((t) => t.includes(code))).toBe(true);
+  });
+
+  it('tebaran ditolak setelah room selesai', async () => {
+    const { admin, roomId, code } = await adminRoom();
+    const player = await account('pemainSelesai');
+    const second = await account('pemainSelesai2');
+    await call('POST', '/api/tournament-rooms/join', { body: { code }, cookie: player.cookie });
+    await call('POST', '/api/tournament-rooms/join', { body: { code }, cookie: second.cookie });
+    await call('POST', `/api/admin/tournament-rooms/${roomId}/start`, { cookie: admin.cookie });
+    await db.query("UPDATE tournament_rooms SET ends_at = now() - interval '1 second' WHERE id = $1", [roomId]);
+    await call('GET', `/api/tournament-rooms/${roomId}`, { cookie: player.cookie });
+    const late = await call('POST', `/api/admin/tournament-rooms/${roomId}/seeds`, { body: { fishId: 'tf_patin', spotId: 1 }, cookie: admin.cookie });
+    expect(late.status).toBe(409);
+  });
+});

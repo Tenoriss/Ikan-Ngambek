@@ -65,3 +65,26 @@ export interface ApiError {
   error: string;
   message: string;
 }
+
+/** Tampilan room turnamen dari server (pemain dan admin melihat bentuk yang sama). */
+export type TournamentRoomStatus = 'waiting' | 'active' | 'finished' | 'cancelled';
+export interface TournamentRoomView {
+  id: number;
+  code: string;
+  locationId: string;
+  adminId: number;
+  status: TournamentRoomStatus;
+  durationMin: number;
+  startedAt: string | null;
+  endsAt: string | null;
+  players: string[];
+  standings: { username: string; totalWeight: number; heaviest: number }[];
+  seeds: { id: number; fishId: string; spotId: number }[];
+  announcements: { id: number; text: string; at: string }[];
+  isAdmin: boolean;
+  isMember: boolean;
+}
+export interface TournamentClaimView {
+  coins: number;
+  items: { roomCode: string; place: number; coins: number }[];
+}
