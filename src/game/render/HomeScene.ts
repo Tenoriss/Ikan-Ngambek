@@ -150,6 +150,8 @@ export class HomeScene {
       return;
     }
     this.app = app;
+    // Label Pixi memakai font saat dibuat; tunggu font display siap agar tidak jatuh ke fallback.
+    await document.fonts.load("800 16px 'Baloo 2'").catch(() => undefined);
     container.appendChild(app.canvas);
     app.canvas.style.touchAction = 'none';
 
@@ -319,7 +321,7 @@ export class HomeScene {
   }
 
   private addLabel(text: string, x: number, y: number, size: number, fill: number): void {
-    const t = new Text({ text, style: { fontFamily: 'Trebuchet MS, Segoe UI, sans-serif', fontSize: size, fill, fontWeight: '900', stroke: { color: 0x1f2d3a, width: 3 } } });
+    const t = new Text({ text, style: { fontFamily: "'Baloo 2', Nunito, system-ui, sans-serif", fontSize: size, fill, fontWeight: '900', stroke: { color: 0x1f2d3a, width: 3 } } });
     t.anchor.set(0.5);
     t.position.set(x, y);
     this.labels.addChild(t);

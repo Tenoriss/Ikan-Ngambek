@@ -26,6 +26,7 @@ Status: **Phase 1 — revisi hub-and-spoke + Admin Mode awal** (berjalan lokal d
 - Malam menampilkan bulan dan bintang di rumah dan empang.
 - Efek displacement (distorsi peta noise yang bergerak pelan) dipakai di rumah dan empang: air lebih kuat, seluruh scene lembut. Dimatikan jika sistem meminta gerakan dikurangi.
 - **Set dressing dan visual lanjutan (2D)**: kayu bakar, pot, tong, kotak, dan batu; vegetasi instanced; god rays; asap cerobong; color grading per waktu. Semua pendekatan 2D yang ringan.
+- **Font**: Nunito untuk teks biasa, Baloo 2 untuk judul dan tombol (paket `@fontsource`, offline).
 - **Tekstur alam**: pohon, semak, rumput, dan gunung punya detail bintik, guratan, dan helai rumput. Cahaya tepi dari matahari (siang) atau bulan (malam) di pohon dan gunung. Ringan.
 - **Efek permukaan 2D**: caustics di air, kilau fresnel bulan atau matahari, bayangan lembut di bawah perahu dan bangunan, refraksi ikan di bawah air, kilap kayu perahu, dan pantulan cahaya lampu (GI sederhana). Semua tekstur dibuat sekali agar ringan. Ini pendekatan 2D untuk ide PBR, GI, dan fresnel, bukan perhitungan fisik.
 - **Subsurface scattering** (versi 2D murah): ikan dan karakter punya tepi cahaya hangat di siang dan dingin di malam, seolah cahaya menembus bagian tipis.

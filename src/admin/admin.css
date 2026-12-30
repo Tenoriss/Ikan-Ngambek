@@ -1,3 +1,5 @@
+/* Admin tetap memakai font sistem agar terpisah dari gaya game. */
+.admin, .admin-boot, .admin *, .admin-boot * { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: normal; }
 /* Admin Console: desain dioptimalkan untuk laptop, tetap responsif di layar lebih kecil. */
 .admin-boot, .admin-boot * { box-sizing: border-box; }
 :root { color-scheme: light; }

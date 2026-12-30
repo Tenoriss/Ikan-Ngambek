@@ -14,7 +14,11 @@
   --red: #e53935;
   --shadow: 0 6px 18px rgba(20, 40, 55, 0.25);
   --radius: 16px;
-  font-family: 'Trebuchet MS', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  /* Font: Nunito untuk teks biasa, Baloo 2 untuk judul, tombol, dan label (lihat src/main.tsx). */
+  --font-body: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Baloo 2', 'Nunito', system-ui, sans-serif;
+  font-family: var(--font-body);
+  font-weight: 600;
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
@@ -441,3 +445,9 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 .sleep-bar div { height: 100%; background: linear-gradient(90deg, #8ab4f8, #5b8def); transition: width 0.25s linear; }
 .sleep-bar.stamina div { background: linear-gradient(90deg, #7bd88f, #2f9e44); }
 .sleep-clock { margin: 0; font-weight: 900; }
+
+/* Judul dan tombol memakai font display agar lebih hidup dan tetap mudah dibaca. */
+h1, h2, h3, h4, .logo, button, .chip-btn, .menu-item strong, .stat-value, .hud-pill strong {
+  font-family: var(--font-display);
+  letter-spacing: 0.2px;
+}

@@ -120,6 +120,11 @@ Admin Mode (sesi ini, belum di-commit pada saat catatan ini ditulis):
 
 ## Technical Decisions
 
+**Tipografi**
+- Teks biasa: Nunito (400, 600, 800). Judul, tombol, dan label: Baloo 2 (600, 700, 800). Dipasang lewat `@fontsource` dari npm (sandbox tidak bisa akses CDN Google Fonts). Diimpor di `src/main.tsx`.
+- Label Pixi di rumah memakai Baloo 2; `HomeScene.mount` menunggu `document.fonts.load` agar tidak jatuh ke fallback.
+- Admin tetap memakai font sistem agar terpisah dari gaya game (`admin.css`).
+
 **Nama game: fishingKampung**
 - Nama tampilan (judul, logo, README, admin, pesan server, package `fishingkampung`) diganti dari "Ikan Ngambek" ke "fishingKampung".
 - Kunci penyimpanan `ikan-ngambek:save:v1` dan `ikan-ngambek:audio:v1` SENGAJA tidak diganti: mengubahnya membuat progres dan pengaturan pemain yang ada hilang. Kalau mau diganti, perlu migrasi kunci.
