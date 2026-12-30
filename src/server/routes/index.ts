@@ -6,6 +6,7 @@ import { authRoutes } from './auth';
 import { playerRoutes } from './player';
 import { adminRoutes } from './admin';
 import { devRoutes } from './dev';
+import { tournamentRoomRoutes } from './tournamentRooms';
 
 export interface RouteDef {
   method: 'GET' | 'POST';
@@ -21,5 +22,5 @@ export interface RouteDeps {
 }
 
 export function buildRoutes(deps: RouteDeps): RouteDef[] {
-  return [...authRoutes(deps), ...playerRoutes(deps), ...adminRoutes(deps), ...devRoutes(deps)];
+  return [...authRoutes(deps), ...playerRoutes(deps), ...adminRoutes(deps), ...devRoutes(deps), ...tournamentRoomRoutes(deps)];
 }

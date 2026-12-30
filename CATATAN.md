@@ -120,6 +120,14 @@ Admin Mode (sesi ini, belum di-commit pada saat catatan ini ditulis):
 
 ## Technical Decisions
 
+**Server turnamen (room) — tahap 1**
+- Tabel baru (SQLite-style idempoten di `schema.ts`): `tournament_rooms` (kode, lokasi, admin, status waiting/active/finished/cancelled, durasi 5–7 menit, waktu mulai dan selesai) dan `tournament_room_players` (keanggotaan).
+- Aturan di server (`services/tournamentRooms.ts`): 2–20 pemain; admin tidak masuk daftar pemain; mulai hanya oleh admin pemilik room dan minimal 2 pemain; batal hanya sebelum mulai; room aktif tidak bisa dimasuki pemain baru; join ulang ke room yang sama tetap sama (putus-sambung); skor = total berat tangkapan di lokasi room selama room berjalan, seri dimenangkan ikan terberat; room otomatis selesai saat waktu habis.
+- Endpoint: admin `POST /api/admin/tournament-rooms`, `/:id/start`, `/:id/cancel` (dicatat audit log `tournament_room.*`); pemain `POST /api/tournament-rooms/join`, `/:id/leave`, `GET /api/tournament-rooms/:id`.
+- Keputusan: **admin saja dulu, tanpa biaya 1000 koin**. Saldo koin masih di perangkat, jadi biaya dan pengembalian belum bisa dijaga server. Perlu saldo server dulu.
+- Belum ada: biaya koin, hadiah 500/350/150 dan batas 3 per akun per hari (perlu saldo server), tebaran ikan admin dari daftar dev khusus turnamen, penandaan ikan turnamen (tidak bisa dijual), pembatasan lokasi saat pemain sedang di room, dan panel admin di laptop.
+- Tes: `src/server/tournamentRooms.test.ts` (aturan murni dan alur API).
+
 **Profil dan Turnamen (tahap UI)**
 - **Profil** (`ProfileModal.tsx`, tombol 👤 Profil di rumah): nama, saldo Coin Fish, koleksi ikan, total tangkapan, ikan terberat (dari Fishdex), tombol dandani karakter, musik dan efek, keluar akun. Data nyata dari state lokal. Turnamen diikuti dan juara masih 0 dengan tanda "belum terhubung".
 - **Ganti PIN** belum tersedia. Keputusan: login PIN angka. Ini butuh migrasi akun: kata sandi lama tidak bisa diubah otomatis menjadi PIN. Perlu keputusan sebelum dikerjakan.

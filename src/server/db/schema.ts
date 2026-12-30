@@ -119,4 +119,22 @@ CREATE TABLE IF NOT EXISTS events (
   created_by INTEGER,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE TABLE IF NOT EXISTS tournament_rooms (
+  id SERIAL PRIMARY KEY,
+  code TEXT NOT NULL,
+  location_id TEXT NOT NULL,
+  admin_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  status TEXT NOT NULL DEFAULT 'waiting' CHECK (status IN ('waiting', 'active', 'finished', 'cancelled')),
+  duration_min INTEGER NOT NULL CHECK (duration_min BETWEEN 5 AND 7),
+  started_at TIMESTAMPTZ,
+  ends_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS tournament_rooms_code ON tournament_rooms (code) WHERE status IN ('waiting', 'active');
+CREATE TABLE IF NOT EXISTS tournament_room_players (
+  room_id INTEGER NOT NULL REFERENCES tournament_rooms(id) ON DELETE CASCADE,
+  account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  joined_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (room_id, account_id)
+);
 `;
