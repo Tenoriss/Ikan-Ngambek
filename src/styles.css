@@ -513,3 +513,23 @@ h1, h2, h3, h4, .logo, button, .chip-btn, .menu-item strong, .stat-value, .hud-p
   .nav-btn, .btn, .chip-btn { transition: none; }
   .nav-btn:hover, .btn:hover:not(:disabled) { transform: none; }
 }
+
+/* ---------- UI cozy: kartu dan baris di inventaris, toko, Fishdex, perlengkapan, pengaturan ---------- */
+:root { --card-cream: #fffdf6; --card-shadow: 0 3px 0 var(--ink), 0 8px 14px rgba(31, 45, 58, 0.08); }
+.shop-item, .fish-row, .equip-card, .dex-card {
+  background: var(--card-cream); box-shadow: var(--card-shadow);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+.shop-item:hover, .fish-row:hover, .dex-card:not(.locked):hover, .equip-card:hover {
+  transform: translateY(-2px); box-shadow: 0 5px 0 var(--ink), 0 12px 18px rgba(31, 45, 58, 0.12);
+}
+.fish-row.on { background: #fff1c2; }
+.dex-card.locked { background: #eef2f3; box-shadow: 0 2px 0 #9aa8b2; }
+.notice { background: #fff1c2; box-shadow: 0 2px 0 var(--ink); }
+.empty-state { background: var(--card-cream); border: 2px dashed var(--ink-soft); border-radius: 16px; margin: 8px 0; }
+.bar { background: rgba(31, 45, 58, 0.1); }
+.setting-row { background: var(--card-cream); border: 2px solid var(--ink); border-radius: 14px; padding: 10px 12px; box-shadow: 0 2px 0 var(--ink); }
+@media (prefers-reduced-motion: reduce) {
+  .shop-item, .fish-row, .equip-card, .dex-card { transition: none; }
+  .shop-item:hover, .fish-row:hover, .dex-card:hover, .equip-card:hover { transform: none; }
+}

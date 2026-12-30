@@ -127,7 +127,7 @@ Sudah ada sebelumnya: tekstur alam, air berdistorsi, roughness, SSS, caustics, f
 Ditambahkan:
 - **Latar scene memancing** (`PondScene.ts`): ilustrasi lokasi dipasang sebagai latar paling belakang (cover). Saat malam diberi warna biru gelap. Dimuat dengan `Image` biasa, bukan Pixi Assets (pemuatan Pixi Assets di sini tidak selesai). Jika gagal, latar warna tema tetap dipakai.
 - **Ilustrasi enam lokasi** di `public/assets/locations/<id>.png` (empang, danau_tenang, sungai_deras, rawa, waduk_dalam, laut). Dipakai di kartu perjalanan ojek (`LocationPreview`). Jika gambar gagal dimuat, kembali ke pratinjau SVG dari warna tema.
-- **UI cozy (sebagian)**: header modal memakai gradien hangat; tombol dan navigasi punya micro-interaction ringan (naik saat hover, dimatikan untuk reduced motion).
+- **UI cozy**: header modal memakai gradien hangat; tombol dan navigasi punya micro-interaction ringan. Kartu inventaris, toko, Fishdex, perlengkapan, dan baris pengaturan memakai krem dan bayangan lembut, naik sedikit saat hover (dimatikan untuk reduced motion). Layar turnamen dan profil belum ada di UI game, jadi belum dibuat.
 - **Global illumination 2D (sebagian)**: pantulan cahaya lembut dari air ke karakter di scene memancing (`charGi`, mengikuti warna siang-malam), di samping `boatGi` yang sudah ada. Belum ada pantulan dari latar ke seluruh objek.
 - **Animasi karakter**: pose yang sudah ada: idle, walk, casting, waiting, reeling. Belum ada pose kemenangan dan animasi menangkap ikan.
 - **High-poly geometry**: game ini 2D (PixiJS), jadi tidak ada mesh 3D. Pendekatan 2D: ilustrasi resolusi tinggi untuk latar lokasi dan rumah, siluet dengan kurva halus, dan detail lapisan. Mesh 3D tidak dibuat.
