@@ -465,8 +465,8 @@ h1, h2, h3, h4, .logo, button, .chip-btn, .menu-item strong, .stat-value, .hud-p
 }
 .landing-brand { display: flex; align-items: center; gap: 8px; max-width: 100%; }
 .landing-logo { margin: 0; font-size: clamp(26px, 7.2vw, 44px); min-width: 0; white-space: nowrap; letter-spacing: 0.5px; color: var(--orange-dark); text-shadow: 2px 2px 0 var(--gold); font-family: var(--font-display); line-height: 1.05; }
-.landing-tagline { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 20px; color: var(--teal-dark); max-width: 36ch; }
-.landing-desc { margin: 0; color: var(--ink-soft); max-width: 52ch; font-size: 15px; }
+.landing-tagline { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 20px; color: var(--teal-dark); max-width: 100%; }
+.landing-desc { margin: 0; color: var(--ink-soft); max-width: 100%; font-size: 15px; }
 .landing-cta { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
 .landing-secondary { background: #fff; color: var(--ink); border: 3px solid var(--ink); box-shadow: 0 4px 0 var(--ink); }
 
@@ -491,6 +491,7 @@ h1, h2, h3, h4, .logo, button, .chip-btn, .menu-item strong, .stat-value, .hud-p
   .landing-brand { gap: 12px; }
   .landing-logo { font-size: 50px; }
   .landing-desc { font-size: 15px; }
+  .landing-hero-inner { box-sizing: border-box; }
   .landing-tagline { font-size: 22px; }
   .landing-cta { justify-content: flex-start; }
   .landing-features { padding-top: 56px; }

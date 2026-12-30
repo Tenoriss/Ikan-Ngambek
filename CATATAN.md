@@ -128,6 +128,7 @@ Admin Mode (sesi ini, belum di-commit pada saat catatan ini ditulis):
 - Nama tampilan tetap **fishingKampung** (sesuai aturan nama game). Tagline dan deskripsi memakai teks dari brief.
 - Login memakai username dan kata sandi yang sudah ada di server. Belum ada login PIN; itu perlu perubahan server dan belum dibuat.
 - Aset dibuat dengan generate_image, gaya cat air kartun yang sama dengan latar layar depan.
+- Perbaikan layout: teks deskripsi dan tagline di kartu hero tidak lagi melewati tepi kartu (max-width 100%). Dicek di lebar preview 886 px dan HP 390 px.
 
 **Alur masuk (layar depan)**
 - Buka game → layar depan (`TitleScreen`): logo, ilustrasi kampung dan empang (SVG inline), tiga langkah cara main, dan tombol **Mulai Main**. Login/daftar muncul setelah Mulai (`AuthScreen`, tombol ← Kembali).
