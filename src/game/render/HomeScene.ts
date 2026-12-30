@@ -5,9 +5,12 @@ import { drawMotorbike } from './drawMotorbike';
 import { drawMoon, drawStars, seeded as seededRng, starField, type Star } from './nightSky';
 import { WaterDisplacement, prefersReducedMotion } from './waterDisplacement';
 import { Roughness } from './roughness';
+import { releaseDetachedApp } from './renderSafety';
 import { configureHalo, scatterPalette, scatterTint } from './subsurface';
 import { glowSprite, softShadow } from './surfaceFx';
 import { barkLines, canopyRim, canopySpeckle, grassBlades, mountainFacets, ridgeRim, rimColor } from './surfaceDetail';
+import { ChimneySmoke, GodRays, drawGrade } from './atmosphere';
+import { BUSH_PALETTE, GRASS_PALETTE, bakeTexture, bushGraphic, drawBarrel, drawCrate, drawLogPile, drawPlanter, drawRocks, scatterInstances, tuftGraphic } from './sceneDressing';
 
 /**
  * Home hub scene. Side-on 2.5D village: the player's house, a shop stall, and the Ojek Pancing post.
@@ -50,10 +53,37 @@ export class HomeScene {
   private readonly playerShadow = softShadow(64, 16, 0.4);
   /** Cahaya tepi dari matahari (siang) atau bulan (malam) di pohon dan gunung. */
   private readonly rimGfx = new Graphics();
+  /** Rumput dan semak instanced: satu tekstur, banyak sprite (batch). */
+  private buildVegetation(): void {
+    const app = this.app;
+    if (!app) return;
+    const rnd = seeded(77);
+    const tuft = bakeTexture(app, tuftGraphic);
+    const bush = bakeTexture(app, bushGraphic);
+    scatterInstances(this.vegetation, tuft, rnd, 260, { x0: 0, x1: HOME_WORLD.width, y0: 400, y1: 472 }, GRASS_PALETTE, { min: 0.7, max: 1.3 });
+    scatterInstances(this.vegetation, bush, rnd, 14, { x0: 40, x1: HOME_WORLD.width - 40, y0: 440, y1: 470 }, BUSH_PALETTE, { min: 0.6, max: 1 });
+  }
+
+  /** Properti dekorasi: kayu bakar, tong, pot, kotak, dan batu. Tidak menghalangi interaksi. */
+  private buildProps(g: Graphics): void {
+    drawLogPile(g, 120, 530, 1);
+    drawPlanter(g, 232, 532, 1);
+    drawPlanter(g, 608, 532, 1);
+    drawBarrel(g, 1140, 540, 1);
+    drawCrate(g, 1180, 540, 1);
+    drawCrate(g, 1180, 514, 0.8);
+    drawRocks(g, 1260, 556, 1);
+  }
+
   /** Cahaya tepi punggung gunung: di bawah bangunan agar tidak melintasi rumah. */
   private readonly hillRimGfx = new Graphics();
   /** Bangunan (rumah, toko, pos Ojek) di layer sendiri, di atas cahaya gunung. */
   private readonly buildingGfx = new Graphics();
+  /** Vegetasi instanced (rumput dan semak) dari satu tekstur, di bawah bangunan. */
+  private readonly vegetation = new Container();
+  private readonly rays = new GodRays();
+  private readonly grade = new Graphics();
+  private smoke: ChimneySmoke | null = null;
   private readonly canopies: { x: number; y: number; r: number }[] = [];
   private readonly playerHaloRod = new Graphics();
   private readonly playerBody = new Graphics();
@@ -92,6 +122,8 @@ export class HomeScene {
   /** Malam: lapisan biru gelap di atas scene. Boleh dipanggil sebelum atau sesudah mount. */
   setNight(on: boolean): void {
     this.night = on;
+    // Setelah destroy, Graphics sudah dilepas; jangan digambar ulang.
+    if (!this.app) return;
     this.drawRim();
     this.relayout();
   }
@@ -113,7 +145,8 @@ export class HomeScene {
       preference: 'webgl',
     });
     if (this.destroyed) {
-      app.destroy(true, { children: true });
+      // Jangan app.destroy(): itu mengosongkan pool batch global Pixi milik app yang masih hidup.
+      releaseDetachedApp(app);
       return;
     }
     this.app = app;
@@ -138,8 +171,8 @@ export class HomeScene {
     }
     this.npcShop.addChild(this.npcShopBody, this.npcShopRod);
     this.npcOjek.addChild(this.npcOjekBody, this.npcOjekRod);
-    this.world.addChild(this.staticGfx, this.hillRimGfx, this.rimGfx, this.buildingGfx, this.homeFx, this.labels, this.motor, this.npcShop, this.npcOjek, this.dyn, this.player);
-    app.stage.addChild(this.sky, this.stars, this.clouds, this.world, this.nightGfx);
+    this.world.addChild(this.staticGfx, this.vegetation, this.hillRimGfx, this.rimGfx, this.buildingGfx, this.homeFx, this.labels, this.motor, this.npcShop, this.npcOjek, this.dyn, this.player);
+    app.stage.addChild(this.sky, this.stars, this.clouds, this.world, this.rays.g, this.nightGfx, this.grade);
 
     this.warp.attach(app.stage);
     this.rough.attach(app.stage);
@@ -250,7 +283,11 @@ export class HomeScene {
       g.rect(x - 4, 434, 48, 6).fill(0xe2cfa6);
     }
     this.drawRim();
+    this.buildVegetation();
+    this.buildProps(this.buildingGfx);
     this.drawHouse(this.buildingGfx);
+    this.smoke = new ChimneySmoke(538, 190);
+    this.world.addChild(this.smoke.root);
     this.drawStall(this.buildingGfx);
     this.drawOjekPost(this.buildingGfx);
 
@@ -372,6 +409,9 @@ export class HomeScene {
       this.opts.onNearbyChange(near);
     }
     this.warp.update(this.time, HOME_WARP);
+    this.rays.draw(this.w * 0.85, this.h * 0.14, this.h, this.time, this.night);
+    drawGrade(this.grade, this.w, this.h, this.night);
+    this.smoke?.update(dt, this.night);
     for (const gi of this.windowGi) gi.alpha = this.night ? 0.28 : 0.12;
     // Cahaya tepi berkedip pelan (bulan) atau stabil (matahari).
     this.rimGfx.alpha = this.night ? 0.8 + 0.2 * Math.sin(this.time * 1.5) : 1;

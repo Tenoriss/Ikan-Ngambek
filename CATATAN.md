@@ -34,7 +34,16 @@ Tidur dan langit malam (revisi lanjutan):
 - Reload di tengah tidur membatalkan tidur tanpa menambah stamina. Ini sengaja: tidak ada celah pemulihan.
 - Displacement air empang: `src/game/render/waterDisplacement.ts`. Peta offset procedural (value noise periodik 512 px, tanpa aset), digeser pelan tiap frame, dengan `DisplacementFilter` PixiJS 8 pada lapisan garis air (`PondScene.water`). Kekuatan 9 dengan ayunan kecil. Dimatikan jika pengguna memilih reduced motion. Air dan ikan di empang tetap kuat; UI React tidak terdistorsi.
 - Cahaya tepi siang-malam di pohon dan gunung: sisi kanan atas (arah matahari atau bulan) diberi garis cahaya. Siang: hangat (0xfff3c4). Malam: dingin (0xbcd4ff) dan berkedip pelan. Digambar ulang saat waktu berganti (`drawRim`). Layer gunung di bawah bangunan agar tidak melintasi rumah (`hillRimGfx`, `buildingGfx`).
-- Tekstur alam (`src/game/render/surfaceDetail.ts`): bintik daun di kanopi pohon dan semak, guratan kulit kayu di batang, helai rumput di padang dan tepi bank, serta guratan dan sisi terang-gelap di punggung gunung. Digambar sekali saat scene dibangun (statis), jadi tidak menambah biaya per frame.
+- Paket visual lanjutan (commit ini):
+  - **Detail mesh (2D)**: tepi terang dan gelap (`bevel`), paku (`rivets`), papan dan sisi kotak (`drawCrate`), cincin logam tong (`drawBarrel`). Vektor, bukan mesh 3D.
+  - **Set dressing**: kayu bakar, pot bunga, tong, kotak, dan batu di rumah; kotak, tong, dan batu di dermaga empang (`src/game/render/sceneDressing.ts`). Tidak menghalangi interaksi.
+  - **PBR materials (2D)**: `materials.ts` dengan roughness per material (kayu 0,6; logam 0,2; tanah liat 0,85; batu 0,9; kain 0,95). Roughness hanya mengatur highlight tepi (`glossEdge`), bukan shading fisik.
+  - **Vegetasi instanced**: rumput (260) dan semak (14) di rumah dibuat dari SATU tekstur (`app.renderer.generateTexture`) lalu dipakai ulang sebagai sprite. Pixi membatch ke beberapa draw call.
+  - **God rays**: lima berkas poligon alpha rendah dari matahari atau bulan (`atmosphere.ts`). Bukan volumetrik sungguhan; kedip pelan.
+  - **Volumetric smoke (2D)**: asap cerobong dari sprite puff lembut yang naik, membesar, dan memudar (`ChimneySmoke`). Bukan simulasi fluida.
+  - **Color grading**: lapisan alpha hangat (siang) atau biru (malam) di atas scene (`drawGrade`). Bukan LUT. Sengaja tidak memakai blend multiply: multiply di dalam stage berfilter memicu error batcher Pixi.
+- Perbaikan stabilitas (penting): error `Cannot read properties of null (reading 'clear')` di `batch.break`. Penyebab: di dev, `StrictMode` menjalankan effect dua kali. Instance pertama dibongkar saat `app.init()` masih berjalan, lalu `app.destroy()` memanggil `GlobalResourceRegistry.release()` Pixi yang mengosongkan pool batch global, dan app kedua yang masih hidup rusak. Perbaikan: app yang dibongkar sebelum selesai init tidak di-destroy, cukup dilepas WebGL context-nya (`renderSafety.ts`). Juga `setNight` tidak menggambar ulang setelah scene dibongkar.
+- Tekstur alam: vegetasi dan detail yang lebih awal (`surfaceDetail.ts`): bintik daun di kanopi pohon dan semak, guratan kulit kayu di batang, helai rumput di padang dan tepi bank, serta guratan dan sisi terang-gelap di punggung gunung. Digambar sekali saat scene dibangun (statis), jadi tidak menambah biaya per frame.
 - Paket efek permukaan 2D (`src/game/render/surfaceFx.ts`). Semua tekstur dibuat sekali (canvas) dan dipakai ulang oleh sprite:
   - **Procedural noise:** value noise periodik (`valueNoise`), dasar caustics.
   - **Caustics:** pola ridged noise (pangkat 22, tipis) bergerak pelan di air, blend additive, alpha 0,1.
@@ -99,10 +108,11 @@ Admin Mode (sesi ini, belum di-commit pada saat catatan ini ditulis):
 - Stamina di HUD bisa tampak tidak berubah selama beberapa detik pertama karena sinkronisasi 0,5 detik.
 - Dua filter displacement layar penuh di empang bertentangan dengan tujuan ringan. Jika performa di HP buruk, filter scene empang (`sceneWarp`) dimatikan lebih dulu.
 - Tekstur alam dibuat dari detail vektor statis (bukan gambar). Rumput dan bintik daun tidak berubah terhadap siang-malam; hanya cahaya tepi yang bereaksi.
-- Tidak ada PBR, GI, atau fresnel fisik. Semua pendekatan 2D untuk kesan visualnya saja.
+- Tidak ada PBR, GI, atau fresnel fisik. Semua visual lanjutan (set dressing, god rays, asap, grading) adalah pendekatan 2D untuk kesan visual. Semua pendekatan 2D untuk kesan visualnya saja.
 - Uji FPS di headless (software GL) menunjukkan sekitar 3 FPS, baik sebelum maupun sesudah paket ini (baseline 3,5). Angka ini tidak mewakili HP. Pengukuran di perangkat sungguhan belum dilakukan.
 - Di headless, klik Playwright pada tombol Pulang timeout karena frame sangat lambat; klik lewat JavaScript berhasil. Ini masalah lingkungan uji, bukan bug UI.
 - Subsurface scattering hanya untuk ikan yang berenang, ikan yang dilawan, dan karakter. Ikan yang sudah ditangkap (kartu) belum memakai halo.
+- Error batcher Pixi hanya teramati di dev (StrictMode). Perbaikannya diuji 3 kali alur rumah tanpa error dan 1 kali alur malam sampai memancing tanpa error. Alur malam penuh sampai rumah masih lambat di headless.
 - Displacement diuji secara visual (screenshot) di rumah dan empang. Belum diuji di perangkat sentuh. Dua filter layar penuh di empang (air dan scene) bisa berat di HP lama.
 - Tidur masih berupa menu dari pintu rumah (bukan interior rumah yang bisa dijelajahi). Interior adalah pekerjaan berikutnya.
 - Lima lokasi lain belum bisa dikunjungi (`available: false`). Admin dapat teleport untuk debugging (lewat `/api/dev/teleport`).

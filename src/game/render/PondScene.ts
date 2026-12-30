@@ -9,9 +9,13 @@ import { drawCharacter, type CharacterPose } from './drawCharacter';
 import { drawMoon, drawStars, seeded, starField, type Star } from './nightSky';
 import { WaterDisplacement, prefersReducedMotion } from './waterDisplacement';
 import { Roughness } from './roughness';
+import { releaseDetachedApp } from './renderSafety';
 import { configureHalo, mixTowards, scatterPalette, scatterTint } from './subsurface';
 import { causticTexture, fresnelTexture, glowSprite, softShadow, specularStrip } from './surfaceFx';
 import { barkLines, canopyRim, canopySpeckle, grassBlades, rimColor } from './surfaceDetail';
+import { GodRays, drawGrade } from './atmosphere';
+import { drawBarrel, drawCrate, drawRocks } from './sceneDressing';
+import { glossEdge } from './materials';
 import { PLAYER_PALETTE } from './drawCharacter';
 import { themeFor, type LocationTheme } from './themes';
 
@@ -64,6 +68,9 @@ export class PondScene {
   private readonly boatGi = glowSprite(1, 1, 0.14, 0xffd9a0);
   /** Tekstur kasar (ringan, statis). */
   private readonly rough = new Roughness(0.045);
+  /** God rays dari matahari atau bulan, dan color grading di lapisan paling atas. */
+  private readonly rays = new GodRays(4, 29);
+  private readonly grade = new Graphics();
   private readonly swimmers = new Container();
   private readonly swimmerGfx: Graphics[] = [];
   private readonly dock = new Graphics();
@@ -125,7 +132,8 @@ export class PondScene {
       preference: 'webgl',
     });
     if (this.destroyed) {
-      app.destroy(true, { children: true });
+      // Jangan app.destroy(): itu mengosongkan pool batch global Pixi milik app yang masih hidup.
+      releaseDetachedApp(app);
       return;
     }
     this.app = app;
@@ -156,7 +164,7 @@ export class PondScene {
     this.causticsSprite.alpha = 0.1;
     this.fresnelBand.alpha = 0.35;
     this.shadowLayer.addChild(this.boatShadow, this.boatGi);
-    stage.addChild(this.backdrop, this.starGfx, this.waterStatic, this.water, this.swimmers, this.fxLayer, this.shadowLayer, this.hookedHalo, this.hookedGfx, this.dock, this.line, this.bobberGfx, this.character, this.nightGfx, this.lightGfx, this.fx, this.catchGfx);
+    stage.addChild(this.backdrop, this.starGfx, this.waterStatic, this.water, this.swimmers, this.fxLayer, this.shadowLayer, this.hookedHalo, this.hookedGfx, this.dock, this.line, this.bobberGfx, this.character, this.nightGfx, this.lightGfx, this.fx, this.catchGfx, this.rays.g, this.grade);
     this.rough.attach(stage);
 
     app.ticker.add((ticker) => this.frame(ticker.deltaMS / 1000));
@@ -180,6 +188,7 @@ export class PondScene {
   /** Malam: lapisan gelap dan senter di perahu. Boleh dipanggil sebelum atau sesudah mount. */
   setNight(on: boolean): void {
     this.night = on;
+    if (!this.app) return;
     this.relayout();
   }
 
@@ -328,6 +337,11 @@ export class PondScene {
     const top = h * 0.46;
     for (let x = 0; x < w * 0.5; x += 80 * s) g.rect(x + 6 * s, top + 4 * s, 8 * s, h * 0.1).fill(0x6b4a2b);
     g.roundRect(-10, top, w * 0.5, 16 * s, 4).fill(theme.dock);
+    // Set dressing di dermaga: kotak dan tong di sisi kiri, batu di tepi.
+    drawCrate(g, w * 0.07, top + 2 * s, s);
+    drawCrate(g, w * 0.07 + 28 * s, top + 2 * s, 0.8 * s);
+    drawBarrel(g, w * 0.2, top + 4 * s, s);
+    drawRocks(g, w * 0.34, top + 6 * s, s);
     for (let x = 0; x < w * 0.5; x += 26 * s) g.rect(x, top + 2, 2, 12 * s).fill({ color: 0x6b4a2b, alpha: 0.6 });
   }
 
@@ -361,6 +375,8 @@ export class PondScene {
     this.drawDockDynamic();
     this.drawCharacterFrame(machine);
     this.drawNight();
+    this.rays.draw(this.w * 0.82, this.h * 0.13, this.h, this.time, this.night);
+    drawGrade(this.grade, this.w, this.h, this.night);
     if (this.night) drawStars(this.starGfx, this.starList, this.w, this.h, this.time, Math.max(0.8, this.scale()));
     else this.starGfx.clear();
     this.updateBobber(machine, dt);
@@ -486,6 +502,7 @@ export class PondScene {
     // Bucket
     g.roundRect(w * 0.44, top - 12 * s, 22 * s, 18 * s, 3).fill(0x3d7fd1);
     g.rect(w * 0.44 - 2, top - 14 * s, 26 * s, 3 * s).fill(0x2a5c99);
+    glossEdge(g, 'metal', w * 0.44 + 2, top - 11 * s, 18 * s);
     // Reeds on the right bank
     for (let i = 0; i < 6; i++) {
       const sway = 3 * Math.sin(this.time + i) * s;
