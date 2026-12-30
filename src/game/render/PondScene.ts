@@ -1,4 +1,4 @@
-import { Application, Container, Graphics, Sprite, TilingSprite } from 'pixi.js';
+import { Application, Container, Graphics, Sprite, Texture, TilingSprite } from 'pixi.js';
 import type { FishingMachine } from '../fishing/fishingMachine';
 import type { SessionEvent } from '../fishing/fishingSession';
 import type { FishingPhase, LocationId, RarityId } from '../types';
@@ -117,7 +117,11 @@ export class PondScene {
   private phase: FishingPhase = 'idle';
   private frameListener: ((dt: number) => void) | undefined;
 
-  constructor(locationId: LocationId, private readonly getMachine: () => FishingMachine | null) {
+  /** Ilustrasi latar lokasi (public/assets/locations). Gagal dimuat = latar warna tema tetap dipakai. */
+  private readonly art = new Sprite();
+  private artReady = false;
+
+  constructor(private readonly locationId: LocationId, private readonly getMachine: () => FishingMachine | null) {
     this.theme = themeFor(locationId);
   }
 
@@ -164,12 +168,23 @@ export class PondScene {
     this.causticsSprite.alpha = 0.1;
     this.fresnelBand.alpha = 0.35;
     this.shadowLayer.addChild(this.boatShadow, this.boatGi);
-    stage.addChild(this.backdrop, this.starGfx, this.waterStatic, this.water, this.swimmers, this.fxLayer, this.shadowLayer, this.hookedHalo, this.hookedGfx, this.dock, this.line, this.bobberGfx, this.character, this.nightGfx, this.lightGfx, this.fx, this.catchGfx, this.rays.g, this.grade);
+    stage.addChild(this.art, this.backdrop, this.starGfx, this.waterStatic, this.water, this.swimmers, this.fxLayer, this.shadowLayer, this.hookedHalo, this.hookedGfx, this.dock, this.line, this.bobberGfx, this.character, this.nightGfx, this.lightGfx, this.fx, this.catchGfx, this.rays.g, this.grade);
     this.rough.attach(stage);
 
     app.ticker.add((ticker) => this.frame(ticker.deltaMS / 1000));
     this.relayout();
     app.renderer.on('resize', () => this.relayout());
+    this.art.visible = false;
+    // Memakai Image biasa (bukan Pixi Assets) agar pemuatan tidak menggantung; gagal = latar warna tetap.
+    const img = new Image();
+    img.onload = () => {
+      if (this.destroyed || !this.app) return;
+      this.art.texture = Texture.from(img);
+      this.artReady = true;
+      this.relayout();
+    };
+    img.onerror = () => console.warn('Latar lokasi tidak dimuat, pakai latar warna.');
+    img.src = `/assets/locations/${this.locationId}.png`;
   }
 
   destroy(): void {
@@ -188,6 +203,7 @@ export class PondScene {
   /** Malam: lapisan gelap dan senter di perahu. Boleh dipanggil sebelum atau sesudah mount. */
   setNight(on: boolean): void {
     this.night = on;
+    this.art.tint = on ? 0x5a6aa8 : 0xffffff;
     if (!this.app) return;
     this.relayout();
   }
@@ -278,6 +294,7 @@ export class PondScene {
     this.w = this.app.screen.width;
     this.h = this.app.screen.height;
     this.drawBackdrop();
+    this.layoutArt();
     this.rough.resize(this.w, this.h);
     const top = this.h * 0.52;
     this.causticsSprite.width = this.w;
@@ -290,6 +307,18 @@ export class PondScene {
     this.glint.position.set(this.w * 0.82, top);
     this.glint.width = this.w * 0.12;
     this.glint.height = this.h * 0.42;
+  }
+
+  /** Ilustrasi menutupi seluruh layar (cover). Saat malam diberi warna biru gelap. */
+  private layoutArt(): void {
+    const tex = this.art.texture;
+    this.art.visible = this.artReady && tex.width > 0;
+    this.backdrop.visible = !this.art.visible;
+    if (!this.art.visible) return;
+    const scale = Math.max(this.w / tex.width, this.h / tex.height);
+    this.art.scale.set(scale);
+    this.art.position.set((this.w - tex.width * scale) / 2, (this.h - tex.height * scale) / 2);
+    this.art.tint = this.night ? 0x5a6aa8 : 0xffffff;
   }
 
   private drawBackdrop(): void {
