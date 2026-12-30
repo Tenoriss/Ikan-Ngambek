@@ -127,6 +127,8 @@ Sudah ada sebelumnya: tekstur alam, air berdistorsi, roughness, SSS, caustics, f
 Ditambahkan:
 - **Latar scene memancing** (`PondScene.ts`): ilustrasi lokasi dipasang sebagai latar paling belakang (cover). Saat malam diberi warna biru gelap. Dimuat dengan `Image` biasa, bukan Pixi Assets (pemuatan Pixi Assets di sini tidak selesai). Jika gagal, latar warna tema tetap dipakai.
 - **Ilustrasi enam lokasi** di `public/assets/locations/<id>.png` (empang, danau_tenang, sungai_deras, rawa, waduk_dalam, laut). Dipakai di kartu perjalanan ojek (`LocationPreview`). Jika gambar gagal dimuat, kembali ke pratinjau SVG dari warna tema.
+- **UI cozy (sebagian)**: header modal memakai gradien hangat; tombol dan navigasi punya micro-interaction ringan (naik saat hover, dimatikan untuk reduced motion).
+- **High-poly geometry**: game ini 2D (PixiJS), jadi tidak ada mesh 3D. Pendekatan 2D: ilustrasi resolusi tinggi untuk latar lokasi dan rumah, siluet dengan kurva halus, dan detail lapisan. Mesh 3D tidak dibuat.
 - **Burung melintas** di langit rumah (`HomeScene.ts`, layer `birds`): dua burung dua-garis, terbang berulang dengan periode 22 dan 31 detik. Tidak tampil saat malam. Ringan: satu Graphics yang digambar ulang per frame.
 
 Belum selesai (jangan diklaim selesai):
