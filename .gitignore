@@ -9,3 +9,6 @@ coverage
 
 # Data lokal server (PGlite)
 .data/
+
+# Bundel server untuk Vercel (dibuat saat build)
+server-dist/

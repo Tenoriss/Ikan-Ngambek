@@ -8,10 +8,11 @@
     "dev:client": "vite --host 0.0.0.0 --port 5173",
     "server": "tsx src/server/index.ts",
     "admin:promote": "tsx src/server/cli/promote.ts",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && npm run build:api",
     "preview": "vite preview --host 0.0.0.0 --port 4173",
     "typecheck": "tsc -b --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build:api": "esbuild src/server/vercel.ts --bundle --platform=node --format=esm --target=node20 --packages=external --outfile=server-dist/handler.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.3.16",
@@ -28,6 +29,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^4.7.0",
+    "esbuild": "^0.25.12",
     "tsx": "^4.23.18",
     "typescript": "^5.9.3",
     "vite": "^6.4.6",

@@ -1,12 +1,14 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { loadConfig } from '../src/server/config';
-import { openDatabase, type Db } from '../src/server/db/database';
-import { SCHEMA_SQL } from '../src/server/db/schema';
-import { createApp } from '../src/server/http/app';
+import { loadConfig } from './config';
+import { openDatabase, type Db } from './db/database';
+import { SCHEMA_SQL } from './db/schema';
+import { createApp } from './http/app';
 
 /**
- * Fungsi serverless Vercel untuk seluruh /api/*. Frontend statis dilayani Vercel dari dist/.
- * Database: DATABASE_URL (Postgres/Supabase). Inisialisasi (koneksi + skema) hanya sekali per instans.
+ * Handler serverless Vercel untuk seluruh /api/*. Dibundel satu file oleh `npm run build:api`
+ * (server-dist/handler.mjs) lalu dipanggil dari api/[...path].js. Bundel diperlukan karena
+ * Vercel tidak menyertakan impor relatif src/server/* ke dalam fungsi.
+ * Inisialisasi (koneksi + skema) hanya sekali per instans.
  */
 type App = ReturnType<typeof createApp>;
 let ready: Promise<{ app: App; db: Db }> | null = null;
