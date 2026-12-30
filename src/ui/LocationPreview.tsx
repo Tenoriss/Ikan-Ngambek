@@ -1,8 +1,29 @@
+import { useState } from 'react';
 import { themeFor } from '../game/render/themes';
 import type { LocationId } from '../game/types';
 
-/** Stylised preview of a location built from its theme colours (SVG). Works for locked locations too. */
+/**
+ * Pratinjau lokasi di kartu perjalanan: ilustrasi asli dari public/assets/locations/<id>.png.
+ * Jika gambar gagal dimuat, kembali ke pratinjau SVG dari warna tema (tidak ada gambar rusak).
+ */
 export function LocationPreview({ id, locked }: { id: LocationId; locked?: boolean }) {
+  const [failed, setFailed] = useState(false);
+  if (!failed) {
+    return (
+      <img
+        src={`/assets/locations/${id}.png`}
+        alt=""
+        loading="lazy"
+        onError={() => setFailed(true)}
+        className={`loc-preview loc-preview-art ${locked ? 'locked' : ''}`}
+      />
+    );
+  }
+  return <ThemePreview id={id} locked={locked} />;
+}
+
+/** Pratinjau SVG dari warna tema (cadangan). */
+function ThemePreview({ id, locked }: { id: LocationId; locked?: boolean }) {
   const t = themeFor(id);
   const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
   return (
