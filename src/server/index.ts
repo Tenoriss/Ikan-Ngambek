@@ -7,7 +7,7 @@ import { createApp } from './http/app';
 /** Entry point server. Dijalankan dengan `npm run server` (tsx). */
 async function main(): Promise<void> {
   const config = loadConfig();
-  const db = await openDatabase(config.databasePath);
+  const db = await openDatabase(config.databaseUrl ?? config.databasePath);
   await db.exec(SCHEMA_SQL);
   const app = createApp({ db, config });
   const server = createServer((req, res) => {

@@ -48,7 +48,7 @@ async function account(prefix: string, role: 'ADMIN' | 'PLAYER' = 'PLAYER') {
 beforeAll(async () => {
   db = await openDatabase('memory');
   await db.exec(SCHEMA_SQL);
-  const app = createApp({ db, config: { port: 0, databasePath: 'memory', distDir: null, cookieSecure: false }, limiter: new LoginLimiter(100, 60_000) });
+  const app = createApp({ db, config: { port: 0, databasePath: 'memory', distDir: null, databaseUrl: null, cookieSecure: false }, limiter: new LoginLimiter(100, 60_000) });
   server = createServer((req, res) => void app.handle(req, res));
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;

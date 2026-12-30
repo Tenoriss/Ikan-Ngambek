@@ -71,7 +71,7 @@ beforeAll(async () => {
   db = await openDatabase('memory');
   await db.exec(SCHEMA_SQL);
   limiter = new LoginLimiter(10, 60_000);
-  const app = createApp({ db, config: { port: 0, databasePath: 'memory', distDir: null, cookieSecure: false }, limiter });
+  const app = createApp({ db, config: { port: 0, databasePath: 'memory', distDir: null, databaseUrl: null, cookieSecure: false }, limiter });
   server = createServer((req, res) => void app.handle(req, res));
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;

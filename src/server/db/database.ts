@@ -1,6 +1,7 @@
 import { mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
+import pg from 'pg';
 
 /**
  * Antarmuka database kecil. Implementasinya PostgreSQL (PGlite = PostgreSQL 17 dalam WASM).
@@ -12,7 +13,26 @@ export interface Db {
   close(): Promise<void>;
 }
 
+/** Database PostgreSQL sungguhan (Supabase/Vercel). Pool kecil: fungsi serverless tidak perlu banyak koneksi. */
+export async function openPostgres(url: string): Promise<Db> {
+  const local = /localhost|127\.0\.0\.1/.test(url);
+  const pool = new pg.Pool({ connectionString: url, max: 3, ssl: local ? false : { rejectUnauthorized: false } });
+  return {
+    async query<T extends Record<string, unknown>>(sql: string, params: unknown[] = []): Promise<T[]> {
+      const result = await pool.query(sql, params);
+      return result.rows as T[];
+    },
+    async exec(sql: string): Promise<void> {
+      await pool.query(sql);
+    },
+    async close(): Promise<void> {
+      await pool.end();
+    },
+  };
+}
+
 export async function openDatabase(location: string): Promise<Db> {
+  if (/^postgres(ql)?:\/\//.test(location)) return openPostgres(location);
   if (location !== 'memory') await mkdir(dirname(location), { recursive: true });
   const pg = new PGlite(location === 'memory' ? 'memory://' : location);
   await pg.waitReady;
