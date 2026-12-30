@@ -6,6 +6,7 @@ import { SAVE_KEY, getBrowserStorage, loadState, saveKeyFor, saveState, type Key
 import { wibDayKey } from './game/state/dayKey';
 import { AudioManager, AUDIO_SETTINGS_KEY, loadAudioSettings, type AudioSettings } from './audio/audioManager';
 import { AuthScreen } from './ui/AuthScreen';
+import { TitleScreen } from './ui/TitleScreen';
 import { GameShell } from './ui/GameShell';
 import { AudioContext } from './ui/audioContext';
 import { api } from './api/client';
@@ -70,6 +71,8 @@ export function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [config, setConfig] = useState<PublicConfig | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  /** Layar depan dulu; login muncul setelah "Mulai Main". Pesan (mis. sesi habis) langsung ke login. */
+  const [started, setStarted] = useState(false);
 
   const refreshConfig = () =>
     api
@@ -176,9 +179,12 @@ export function App() {
           onReset={resetSave}
           onLogout={logout}
         />
+      ) : !started && !notice ? (
+        <TitleScreen onStart={() => setStarted(true)} />
       ) : (
         <AuthScreen
           notice={notice}
+          onBack={() => setStarted(false)}
           registrationOpen={config?.registrationOpen ?? true}
           onAuthenticated={(acc) => {
             setNotice(null);

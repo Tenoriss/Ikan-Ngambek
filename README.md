@@ -10,7 +10,8 @@ Status: **Phase 1 — revisi hub-and-spoke + Admin Mode awal** (berjalan lokal d
 
 ## Alur bermain
 
-1. Game selalu dibuka di **rumah pemain** (tidak pernah langsung ke arena memancing). Masuk dengan akun.
+0. Buka game: **layar depan** dengan tombol **Mulai Main**. Lalu masuk atau daftar dengan akun.
+1. Setelah masuk, kamu selalu di **rumah pemain** (tidak pernah langsung ke arena memancing).
 2. Jalan-jalan di sekitar rumah: joystick virtual (mobile) atau WASD / panah (desktop). Kamera mengikuti karakter.
 3. Dekati **Bang Ojek** (pengemudi Ojek Pancing) lalu tekan tombol interaksi (atau E / Enter di desktop).
 4. Pilih lokasi tujuan di menu Ojek. Setiap lokasi punya preview, deskripsi, karakteristik, ikan, rarity, fasilitas, dan harga jual.

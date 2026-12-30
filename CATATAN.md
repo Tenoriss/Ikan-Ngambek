@@ -120,6 +120,11 @@ Admin Mode (sesi ini, belum di-commit pada saat catatan ini ditulis):
 
 ## Technical Decisions
 
+**Alur masuk (layar depan)**
+- Buka game → layar depan (`TitleScreen`): logo, ilustrasi kampung dan empang (SVG inline), tiga langkah cara main, dan tombol **Mulai Main**. Login/daftar muncul setelah Mulai (`AuthScreen`, tombol ← Kembali).
+- Jika ada pesan (mis. sesi habis), langsung ke login agar pesan tidak hilang.
+- Ilustrasi dibuat dari SVG dan animasi CSS (awan, ikan melayang), tanpa aset gambar eksternal; `prefers-reduced-motion` mematikan animasi.
+
 **Tipografi**
 - Teks biasa: Nunito (400, 600, 800). Judul, tombol, dan label: Baloo 2 (600, 700, 800). Dipasang lewat `@fontsource` dari npm (sandbox tidak bisa akses CDN Google Fonts). Diimpor di `src/main.tsx`.
 - Label Pixi di rumah memakai Baloo 2; `HomeScene.mount` menunggu `document.fonts.load` agar tidak jatuh ke fallback.

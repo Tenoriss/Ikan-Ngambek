@@ -7,7 +7,7 @@ import { Mascot } from './Mascot';
 /**
  * Masuk atau daftar akun server. Pendaftaran selalu membuat PLAYER; role diatur server, bukan form ini.
  */
-export function AuthScreen({ onAuthenticated, registrationOpen = true, notice }: { onAuthenticated: (account: AccountView) => void; registrationOpen?: boolean; notice?: string | null }) {
+export function AuthScreen({ onAuthenticated, registrationOpen = true, notice, onBack }: { onAuthenticated: (account: AccountView) => void; registrationOpen?: boolean; notice?: string | null; onBack?: () => void }) {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -76,6 +76,11 @@ export function AuthScreen({ onAuthenticated, registrationOpen = true, notice }:
           </button>
         </form>
         <p className="fine-print">Akun disimpan di server. Progres game tersimpan di perangkat ini per akun.</p>
+        {onBack && (
+          <button type="button" className="btn btn-sm title-back" onClick={onBack}>
+            ← Kembali
+          </button>
+        )}
       </div>
     </main>
   );
