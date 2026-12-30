@@ -20,6 +20,8 @@ import { InventoryModal } from './InventoryModal';
 import { FishdexModal } from './FishdexModal';
 import { ShopModal } from './ShopModal';
 import { SettingsModal } from './SettingsModal';
+import { ProfileModal } from './ProfileModal';
+import { TournamentModal } from './TournamentModal';
 import { DevPanel } from './DevPanel';
 import { usePresence, useCatchTelemetry, useSaleTelemetry } from './telemetry';
 
@@ -30,7 +32,7 @@ import { usePresence, useCatchTelemetry, useSaleTelemetry } from './telemetry';
 
 type Mode = 'home' | 'fishing';
 type Travel = { toward: 'fishing'; location: LocationId } | { toward: 'home' } | null;
-type Panel = 'rumah' | 'karakter' | 'tas' | 'fishdex' | 'toko' | 'settings' | 'ojekDialog' | 'ojek' | 'dev' | null;
+type Panel = 'rumah' | 'karakter' | 'tas' | 'fishdex' | 'toko' | 'settings' | 'profil' | 'turnamen' | 'ojekDialog' | 'ojek' | 'dev' | null;
 
 export function GameShell({
   controller,
@@ -176,6 +178,16 @@ export function GameShell({
         />
       )}
       {panel === 'karakter' && <EquipmentModal state={state} onClose={() => setPanel(null)} />}
+      {panel === 'turnamen' && <TournamentModal state={state} onClose={() => setPanel(null)} />}
+      {panel === 'profil' && (
+        <ProfileModal
+          state={state}
+          onClose={() => setPanel(null)}
+          onOpenCharacter={() => setPanel('karakter')}
+          onOpenSettings={() => setPanel('settings')}
+          onLogout={onLogout}
+        />
+      )}
       {panel === 'tas' && <InventoryModal state={state} controller={controller} onClose={() => setPanel(null)} />}
       {panel === 'fishdex' && <FishdexModal state={state} onClose={() => setPanel(null)} />}
       {panel === 'toko' && <ShopModal state={state} controller={controller} onClose={() => setPanel(null)} />}

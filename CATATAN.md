@@ -120,6 +120,15 @@ Admin Mode (sesi ini, belum di-commit pada saat catatan ini ditulis):
 
 ## Technical Decisions
 
+**Profil dan Turnamen (tahap UI)**
+- **Profil** (`ProfileModal.tsx`, tombol 👤 Profil di rumah): nama, saldo Coin Fish, koleksi ikan, total tangkapan, ikan terberat (dari Fishdex), tombol dandani karakter, musik dan efek, keluar akun. Data nyata dari state lokal. Turnamen diikuti dan juara masih 0 dengan tanda "belum terhubung".
+- **Ganti PIN** belum tersedia. Keputusan: login PIN angka. Ini butuh migrasi akun: kata sandi lama tidak bisa diubah otomatis menjadi PIN. Perlu keputusan sebelum dikerjakan.
+- **Ulangi tutorial** belum bisa: tutorial belum dibuat di game ini.
+- **Turnamen** (`TournamentModal.tsx`, tombol 🏆 Turnamen): layar lobi, ruang tunggu, main, dan hasil. Semua datanya CONTOH dan diberi label. Belum ada server turnamen, jadi tidak ada room, biaya 1000 coin, atau hadiah yang nyata.
+- Aturan turnamen dari brief yang belum dibangun di server: room code, 2–20 pemain, 5–7 menit, nilai dari total berat (seri: ikan terberat), admin menebar ikan dari daftar dev khusus turnamen, ikan turnamen tidak bisa dijual, pemulihan koneksi, hadiah 500/350/150 dengan minimal 5 pemain dan maksimal 3 hadiah per akun per hari.
+- Panel admin di laptop belum dibuat.
+- Audio: `public/audio/always with me ~ ghibli.mp3` sudah masuk, belum dipakai kode.
+
 **Transformasi FishingKampung (brief visual & atmosfer): progres**
 
 Sudah ada sebelumnya: tekstur alam, air berdistorsi, roughness, SSS, caustics, fresnel, bayangan, rim cahaya siang-malam, god rays, asap cerobong, kupu-kupu dan awan bergerak di rumah, tema per lokasi (`themes.ts`).

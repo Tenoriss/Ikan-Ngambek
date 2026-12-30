@@ -534,3 +534,10 @@ h1, h2, h3, h4, .logo, button, .chip-btn, .menu-item strong, .stat-value, .hud-p
   .shop-item, .fish-row, .equip-card, .dex-card { transition: none; }
   .shop-item:hover, .fish-row:hover, .dex-card:hover, .equip-card:hover { transform: none; }
 }
+
+/* ---------- Profil ---------- */
+.profile-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.profile-avatar { width: 56px; height: 56px; border-radius: 50%; background: #d9f1f5; border: 2px solid var(--ink); display: grid; place-items: center; font-size: 28px; }
+.profile-name { margin: 0; }
+.profile-stats .stat { display: grid; gap: 2px; }
+.profile-actions { display: grid; gap: 8px; }

@@ -19,7 +19,7 @@ export interface HomeViewProps {
   spawn: 'door' | 'ojek';
   paused: boolean;
   onInteract: (id: InteractableId) => void;
-  onOpen: (panel: 'tas' | 'fishdex' | 'karakter') => void;
+  onOpen: (panel: 'tas' | 'fishdex' | 'karakter' | 'profil' | 'turnamen') => void;
   onSettings: () => void;
   /** Waktu dalam game malam? Mengubah tampilan rumah. */
   night?: boolean;
@@ -106,6 +106,8 @@ export function HomeView({ state, spawn, paused, onInteract, onOpen, onSettings,
         <button type="button" className="chip-btn" onClick={() => onOpen('karakter')}>🧑 Karakter</button>
         <button type="button" className="chip-btn" onClick={() => onOpen('tas')}>🎒 Tas ({state.inventory.length})</button>
         <button type="button" className="chip-btn" onClick={() => onOpen('fishdex')}>📖 Fishdex</button>
+        <button type="button" className="chip-btn" onClick={() => onOpen('profil')}>👤 Profil</button>
+        <button type="button" className="chip-btn" onClick={() => onOpen('turnamen')}>🏆 Turnamen</button>
       </nav>
 
       <div className="hint-top">
