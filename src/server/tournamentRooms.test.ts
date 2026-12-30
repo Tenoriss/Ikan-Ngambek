@@ -6,7 +6,7 @@ import { SCHEMA_SQL } from './db/schema';
 import { createApp } from './http/app';
 import { LoginLimiter } from './auth/rateLimit';
 import { SESSION_COOKIE } from '../shared/contracts';
-import { generateRoomCode, rankStandings, validateDuration } from './services/tournamentRooms';
+import { generateRoomCode, rankStandings, validateDuration, wibDayStart } from './services/tournamentRooms';
 
 /** Tes aturan room turnamen: kapasitas, admin tidak ikut mancing, putus-sambung, skor, dan durasi. */
 
@@ -177,5 +177,58 @@ describe('room turnamen lewat server', () => {
     expect(actions).toContain('tournament_room.create');
     expect(actions).toContain('tournament_room.start');
     expect(actions).toContain('tournament_room.cancel');
+  });
+});
+
+describe('hadiah turnamen', () => {
+  /** Membuat room, memasukkan pemain, memulai, lalu membuatnya habis lewat database (tanpa menunggu 5 menit). */
+  async function finishedRoom(playerCount: number) {
+    const admin = await account('adminHadiah', 'ADMIN');
+    const created = await call('POST', '/api/admin/tournament-rooms', { body: { locationId: 'empang', durationMin: 5 }, cookie: admin.cookie });
+    const code: string = created.body.room.code;
+    const roomId: number = created.body.room.id;
+    const players = [];
+    for (let i = 0; i < playerCount; i++) {
+      const p = await account('pemainHadiah');
+      players.push(p);
+      await call('POST', '/api/tournament-rooms/join', { body: { code }, cookie: p.cookie });
+    }
+    await call('POST', `/api/admin/tournament-rooms/${roomId}/start`, { cookie: admin.cookie });
+    await db.query("UPDATE tournament_rooms SET ends_at = now() - interval '1 second' WHERE id = $1", [roomId]);
+    // Pemain ke-1 paling berat, lalu seterusnya.
+    for (let i = 0; i < players.length; i++) {
+      await db.query(
+        "INSERT INTO telemetry_catches (account_id, species_id, location_id, rarity, weight, created_at) VALUES ($1,'ikan_test','empang','common',$2, now() - interval '1 minute')",
+        [players[i].id, 10 - i],
+      );
+    }
+    // Memicu penutupan lewat pembacaan room.
+    await call('GET', `/api/tournament-rooms/${roomId}`, { cookie: players[0].cookie });
+    return { players, roomId };
+  }
+
+  it('kurang dari 5 pemain tidak memberi hadiah', async () => {
+    const { players } = await finishedRoom(4);
+    const claim = await call('POST', '/api/me/tournament-rewards/claim', { cookie: players[0].cookie });
+    expect(claim.status).toBe(200);
+    expect(claim.body.coins).toBe(0);
+  });
+
+  it('5 pemain: juara 1 dapat 500, dan klaim hanya sekali', async () => {
+    const { players } = await finishedRoom(5);
+    const first = await call('POST', '/api/me/tournament-rewards/claim', { cookie: players[0].cookie });
+    expect(first.body.coins).toBe(500);
+    expect(first.body.items[0].place).toBe(1);
+    const again = await call('POST', '/api/me/tournament-rewards/claim', { cookie: players[0].cookie });
+    expect(again.body.coins).toBe(0);
+    // Peringkat 2 dan 3 dapat hadiahnya masing-masing.
+    expect((await call('POST', '/api/me/tournament-rewards/claim', { cookie: players[1].cookie })).body.coins).toBe(350);
+    expect((await call('POST', '/api/me/tournament-rewards/claim', { cookie: players[2].cookie })).body.coins).toBe(150);
+    expect((await call('POST', '/api/me/tournament-rewards/claim', { cookie: players[3].cookie })).body.coins).toBe(0);
+  });
+
+  it('batas harian WIB dihitung dari awal hari (UTC+7)', () => {
+    const now = new Date('2026-12-30T10:00:00+07:00');
+    expect(wibDayStart(now).toISOString()).toBe('2026-12-29T17:00:00.000Z');
   });
 });

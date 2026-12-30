@@ -137,4 +137,15 @@ CREATE TABLE IF NOT EXISTS tournament_room_players (
   joined_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY (room_id, account_id)
 );
+CREATE TABLE IF NOT EXISTS tournament_rewards (
+  id SERIAL PRIMARY KEY,
+  room_id INTEGER NOT NULL REFERENCES tournament_rooms(id) ON DELETE CASCADE,
+  account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  place INTEGER NOT NULL CHECK (place BETWEEN 1 AND 3),
+  coins INTEGER NOT NULL CHECK (coins > 0),
+  granted_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  claimed_at TIMESTAMPTZ,
+  UNIQUE (room_id, account_id)
+);
+CREATE INDEX IF NOT EXISTS tournament_rewards_pending ON tournament_rewards (account_id) WHERE claimed_at IS NULL;
 `;

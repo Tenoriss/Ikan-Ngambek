@@ -84,9 +84,59 @@ function toRow(r: RawRoom): RoomRow {
   };
 }
 
-/** Menutup room aktif yang waktunya sudah habis. Dipanggil sebelum membaca atau mengubah room. */
+/** Hadiah 1–3 (koin). Hanya jika minimal 5 pemain. Maksimal 3 hadiah per akun per hari (WIB). */
+export const REWARDS = [500, 350, 150] as const;
+export const REWARD_MIN_PLAYERS = 5;
+export const REWARD_DAILY_LIMIT = 3;
+
+/** Awal hari WIB (UTC+7) untuk batas harian. */
+export function wibDayStart(now: Date): Date {
+  const offset = 7 * 3600_000;
+  const local = new Date(now.getTime() + offset);
+  return new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()) - offset);
+}
+
+/**
+ * Menutup room aktif yang waktunya sudah habis, lalu memberi hadiah peringkat 1–3 bila pemain cukup.
+ * Dipanggil sebelum membaca atau mengubah room. Hadiah idempoten (unik per room dan akun).
+ */
 export async function finishExpiredRooms(db: Db, now = new Date()): Promise<void> {
-  await db.query("UPDATE tournament_rooms SET status = 'finished' WHERE status = 'active' AND ends_at <= $1", [now]);
+  const finished = await db.query<RawRoom>(
+    `UPDATE tournament_rooms SET status = 'finished' WHERE status = 'active' AND ends_at <= $1 RETURNING ${ROOM_COLUMNS}`,
+    [now],
+  );
+  for (const raw of finished) {
+    const room = toRow(raw);
+    const members = await playersOf(db, room.id);
+    if (members.length < REWARD_MIN_PLAYERS) continue;
+    const ranked = await standingsOf(db, room);
+    for (let i = 0; i < Math.min(3, ranked.length); i++) {
+      const winner = await db.query<{ id: number }>('SELECT id FROM accounts WHERE username = $1', [ranked[i].username]);
+      if (!winner[0]) continue;
+      const day = await db.query<{ n: number | string }>(
+        'SELECT COUNT(*) AS n FROM tournament_rewards WHERE account_id = $1 AND granted_at >= $2',
+        [winner[0].id, wibDayStart(now)],
+      );
+      if (Number(day[0].n) >= REWARD_DAILY_LIMIT) continue;
+      await db.query(
+        'INSERT INTO tournament_rewards (room_id, account_id, place, coins) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING',
+        [room.id, winner[0].id, i + 1, REWARDS[i]],
+      );
+    }
+  }
+}
+
+/** Mengambil hadiah yang belum diklaim. Klaim atomik: satu hadiah tidak pernah diberikan dua kali. */
+export async function claimRewards(db: Db, accountId: number, now = new Date()): Promise<{ coins: number; items: { roomCode: string; place: number; coins: number }[] }> {
+  const rows = await db.query<{ room_code: string; place: number; coins: number }>(
+    `UPDATE tournament_rewards r SET claimed_at = $2
+       FROM tournament_rooms t
+      WHERE r.room_id = t.id AND r.account_id = $1 AND r.claimed_at IS NULL
+      RETURNING t.code AS room_code, r.place, r.coins`,
+    [accountId, now],
+  );
+  const items = rows.map((r) => ({ roomCode: r.room_code, place: r.place, coins: r.coins }));
+  return { coins: items.reduce((sum, i) => sum + i.coins, 0), items };
 }
 
 export async function createRoom(

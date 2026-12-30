@@ -249,3 +249,9 @@ Tes balance (sebelum revisi): 300 seed, bot pegang-tegangan, joran Bambu Sederha
 4. Pindahkan `sessionCookie`/`parseCookie` ke `src/server/http/cookies.ts` (rapikan, opsional).
 5. Tinjau `npm audit` dan pecah bundle (dynamic import).
 6. Buka lokasi kedua (Danau Tenang) dengan scene visual sendiri dan balance.
+
+### Hadiah turnamen server (tahap 2)
+- Tabel `tournament_rewards` (terpisah dari grant ikan). Hadiah 500/350/150 untuk peringkat 1–3, hanya jika room minimal 5 pemain.
+- Batas 3 hadiah per akun per hari (WIB, UTC+7). Hadiah dibuat saat room berakhir, idempoten per room dan akun.
+- Klaim lewat `POST /api/me/tournament-rewards/claim`, atomik (`claimed_at`), satu kali per hadiah.
+- Belum: daftar ikan dev turnamen, tebaran admin, layar turnamen UI yang tersambung server, panel admin laptop, biaya 1000 coin (menunggu saldo server).

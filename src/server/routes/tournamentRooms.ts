@@ -2,6 +2,7 @@ import { recordAudit } from '../services/audit';
 import { findLocation } from '../services/catalog';
 import {
   cancelRoom,
+  claimRewards,
   createRoom,
   getRoomForViewer,
   joinRoom,
@@ -114,6 +115,15 @@ export function tournamentRoomRoutes({ db }: RouteDeps): RouteDef[] {
         const room = await getRoomForViewer(db, roomId);
         if (!room) throw notFound('Room tidak ditemukan');
         return { body: { room: await viewRoom(db, room, ctx.actor!.id) } };
+      },
+    },
+      {
+      method: 'POST' as const,
+      path: '/api/me/tournament-rewards/claim',
+      access: 'player' as const,
+      handler: async (ctx): Promise<HandlerResult> => {
+        const result = await claimRewards(db, ctx.actor!.id);
+        return { body: result };
       },
     },
   ];
