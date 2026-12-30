@@ -1,11 +1,11 @@
 import type { CatchResult } from '../game/types';
-import { FISH_SPECIES } from '../game/config/fish';
 import { LOCATIONS } from '../game/config/locations';
 import { RarityBadge } from './RarityBadge';
 import { FishPreview } from './FishPreview';
+import { findAnySpecies } from '../game/config/tournamentSpecies';
 
 export function CatchModal({ result, notices, stored, onClose }: { result: CatchResult; notices: string[]; stored: boolean; onClose: () => void }) {
-  const fish = FISH_SPECIES.find((f) => f.id === result.speciesId);
+  const fish = findAnySpecies(result.speciesId);
   const location = LOCATIONS[result.locationId];
   const rare = result.rarity !== 'common' && result.rarity !== 'uncommon';
   return (

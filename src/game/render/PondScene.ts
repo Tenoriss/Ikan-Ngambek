@@ -3,7 +3,6 @@ import type { FishingMachine } from '../fishing/fishingMachine';
 import type { SessionEvent } from '../fishing/fishingSession';
 import type { FishingPhase, LocationId, RarityId } from '../types';
 import { RARITIES } from '../config/rarity';
-import { FISH_SPECIES } from '../config/fish';
 import { drawFish } from './drawFish';
 import { drawCharacter, type CharacterPose } from './drawCharacter';
 import { drawMoon, drawStars, seeded, starField, type Star } from './nightSky';
@@ -18,6 +17,7 @@ import { drawBarrel, drawCrate, drawRocks } from './sceneDressing';
 import { glossEdge } from './materials';
 import { PLAYER_PALETTE } from './drawCharacter';
 import { themeFor, type LocationTheme } from './themes';
+import { findAnySpecies } from '../config/tournamentSpecies';
 
 /**
  * PixiJS scene for the fishing area.
@@ -234,7 +234,7 @@ export class PondScene {
         break;
       case 'caught': {
         this.winUntil = this.time + 1.6;
-        const species = FISH_SPECIES.find((f) => f.id === e.result.speciesId);
+        const species = findAnySpecies(e.result.speciesId);
         this.catchAnim = {
           speciesId: e.result.speciesId,
           rarity: e.result.rarity,

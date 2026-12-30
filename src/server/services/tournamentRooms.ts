@@ -66,6 +66,7 @@ export interface SeedView {
   id: number;
   fishId: string;
   spotId: number;
+  caught: boolean;
 }
 
 export interface AnnouncementView {
@@ -242,11 +243,11 @@ async function announcementsOf(db: Db, roomId: number): Promise<AnnouncementView
 }
 
 async function seedsOf(db: Db, roomId: number): Promise<SeedView[]> {
-  const rows = await db.query<{ id: number; fish_id: string; spot_id: number }>(
-    'SELECT id, fish_id, spot_id FROM tournament_seeds WHERE room_id = $1 ORDER BY id',
+  const rows = await db.query<{ id: number; fish_id: string; spot_id: number; caught_by: number | null }>(
+    'SELECT id, fish_id, spot_id, caught_by FROM tournament_seeds WHERE room_id = $1 ORDER BY id',
     [roomId],
   );
-  return rows.map((r) => ({ id: r.id, fishId: r.fish_id, spotId: r.spot_id }));
+  return rows.map((r) => ({ id: r.id, fishId: r.fish_id, spotId: r.spot_id, caught: r.caught_by !== null }));
 }
 
 export async function viewRoom(db: Db, room: RoomRow, accountId: number): Promise<RoomView> {
@@ -336,6 +337,33 @@ export async function seedFish(
   );
   await announce(db, room.id, `Admin menebar ${fish.name} di titik ${spot.label}`, now);
   return seedsOf(db, room.id);
+}
+
+/**
+ * Pemain menangkap ikan tebaran. Tebaran pertama yang belum tertangkap menjadi milik pemain ini (sekali saja).
+ * Mengembalikan false jika tidak ada tebaran tersisa (sudah diambil pemain lain).
+ */
+export async function claimSeed(
+  db: Db,
+  input: { roomId: number; accountId: number; fishId: string },
+  now = new Date(),
+): Promise<boolean> {
+  await finishExpiredRooms(db, now);
+  const room = await loadById(db, input.roomId);
+  if (!room) throw notFound('Room tidak ditemukan');
+  if (room.status !== 'active') return false;
+  const members = await playersOf(db, room.id);
+  if (!members.some((p) => p.accountId === input.accountId)) throw new HttpError(403, 'forbidden', 'Kamu bukan peserta room ini');
+  const next = await db.query<{ id: number }>(
+    'SELECT id FROM tournament_seeds WHERE room_id = $1 AND fish_id = $2 AND caught_by IS NULL ORDER BY id LIMIT 1',
+    [room.id, input.fishId],
+  );
+  if (!next[0]) return false;
+  const rows = await db.query<{ id: number }>(
+    'UPDATE tournament_seeds SET caught_by = $2, caught_at = $3 WHERE id = $1 AND caught_by IS NULL RETURNING id',
+    [next[0].id, input.accountId, now],
+  );
+  return rows.length > 0;
 }
 
 export async function cancelRoom(db: Db, input: { roomId: number; adminId: number }): Promise<RoomRow> {

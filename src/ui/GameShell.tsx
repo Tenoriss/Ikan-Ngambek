@@ -22,6 +22,7 @@ import { ShopModal } from './ShopModal';
 import { SettingsModal } from './SettingsModal';
 import { ProfileModal } from './ProfileModal';
 import { TournamentModal } from './TournamentModal';
+import { useTournamentFishing } from './useTournamentFishing';
 import { DevPanel } from './DevPanel';
 import { usePresence, useCatchTelemetry, useSaleTelemetry } from './telemetry';
 
@@ -58,6 +59,7 @@ export function GameShell({
   const locationId = controller.session.location;
   const roomId = usePresence(mode, locationId);
   useCatchTelemetry(snap.caught);
+  useTournamentFishing(controller, locationId, snap.caught);
   useSaleTelemetry(store);
   const isDev = account.role === 'ADMIN';
 

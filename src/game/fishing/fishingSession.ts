@@ -45,6 +45,14 @@ export class FishingSession {
   private locationId: LocationId;
   private readonly deps: SessionDeps & { newId: () => string; fishPool: readonly FishSpecies[]; onEvent: (e: SessionEvent) => void };
 
+  /** Ikan tambahan dari turnamen aktif (dipasang lewat setTournamentFish). Tidak diubah oleh gameplay. */
+  private extraPool: FishSpecies[] = [];
+
+  /** Mengganti ikan tambahan turnamen. Dipanggil setiap kali data room dimuat ulang. */
+  setTournamentFish(list: readonly FishSpecies[]): void {
+    this.extraPool = [...list];
+  }
+
   constructor(locationId: LocationId, deps: SessionDeps) {
     this.locationId = locationId;
     this.deps = {
@@ -104,7 +112,7 @@ export class FishingSession {
       rod: RODS[state.rodId],
       bait: BAITS[this.pickBaitId(state)],
       rng: this.deps.rng,
-      fishPool: this.deps.fishPool.filter((f) => isFishEnabled(f.id)),
+      fishPool: [...this.deps.fishPool, ...this.extraPool].filter((f) => isFishEnabled(f.id)),
     });
     this.machine.beginCast();
     this.deps.onEvent({ type: 'cast_started' });

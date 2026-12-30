@@ -2,12 +2,13 @@ import { useMemo, useState } from 'react';
 import { Modal } from './Modal';
 import { RarityBadge } from './RarityBadge';
 import type { GameController } from '../game/gameController';
-import { FISH_SPECIES } from '../game/config/fish';
 import { LOCATIONS } from '../game/config/locations';
 import { RARITY_ORDER, RARITIES } from '../game/config/rarity';
 import { ECONOMY } from '../game/config/economy';
 import { remainingSellAllowance, type PlayerState } from '../game/state/playerState';
 import { useAudio } from './audioContext';
+import { findAnySpecies } from '../game/config/tournamentSpecies';
+import { isTournamentFishId } from '../shared/tournamentFish';
 
 type SortKey = 'recent' | 'value' | 'weight' | 'rarity';
 
@@ -82,12 +83,12 @@ export function InventoryModal({ state, controller, onClose }: { state: PlayerSt
       ) : (
         <ul className="fish-list">
           {items.map((f) => {
-            const sp = FISH_SPECIES.find((x) => x.id === f.speciesId);
+            const sp = findAnySpecies(f.speciesId);
             const isOn = selected.has(f.uid);
             return (
               <li key={f.uid} className={`fish-row ${isOn ? 'on' : ''}`}>
                 <label>
-                  <input type="checkbox" checked={isOn} onChange={() => toggle(f.uid)} />
+                  <input type="checkbox" checked={isOn} disabled={isTournamentFishId(f.speciesId)} title={isTournamentFishId(f.speciesId) ? 'Ikan turnamen tidak bisa dijual' : undefined} onChange={() => toggle(f.uid)} />
                   <span className="fish-row-main">
                     <strong>{sp?.name ?? f.speciesId}</strong>
                     <RarityBadge rarity={f.rarity} />

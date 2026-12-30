@@ -290,3 +290,58 @@ describe('tebaran admin dan pengumuman', () => {
     expect(late.status).toBe(409);
   });
 });
+
+describe('ikan turnamen di telemetri dan klaim tebaran', () => {
+  it('tangkapan ikan turnamen diterima dan masuk skor room', async () => {
+    const admin = await account('adminTelem', 'ADMIN');
+    const created = await call('POST', '/api/admin/tournament-rooms', { body: { locationId: 'empang', durationMin: 5 }, cookie: admin.cookie });
+    const { code, id: roomId } = created.body.room;
+    const p1 = await account('pemainTelem');
+    const p2 = await account('pemainTelem2');
+    await call('POST', '/api/tournament-rooms/join', { body: { code }, cookie: p1.cookie });
+    await call('POST', '/api/tournament-rooms/join', { body: { code }, cookie: p2.cookie });
+    await call('POST', `/api/admin/tournament-rooms/${roomId}/start`, { cookie: admin.cookie });
+
+    const ok = await call('POST', '/api/telemetry/catch', { cookie: p1.cookie, body: { speciesId: 'tf_arwana', locationId: 'empang', rarity: 'rare', weight: 3.2 } });
+    expect(ok.status).toBe(200);
+    const badLoc = await call('POST', '/api/telemetry/catch', { cookie: p1.cookie, body: { speciesId: 'tf_arwana', locationId: 'empang', rarity: 'common', weight: 3.2 } });
+    expect(badLoc.status).toBe(400);
+
+    const view = await call('GET', `/api/tournament-rooms/${roomId}`, { cookie: p2.cookie });
+    expect(view.body.room.standings[0].username).toBe(p1.username);
+    expect(view.body.room.standings[0].totalWeight).toBeCloseTo(3.2, 1);
+  });
+
+  it('tebaran langka hanya bisa diklaim sekali per ekor', async () => {
+    const admin = await account('adminKlaim', 'ADMIN');
+    const created = await call('POST', '/api/admin/tournament-rooms', { body: { locationId: 'empang', durationMin: 5 }, cookie: admin.cookie });
+    const { code, id: roomId } = created.body.room;
+    const p1 = await account('pemainKlaim');
+    const p2 = await account('pemainKlaim2');
+    await call('POST', '/api/tournament-rooms/join', { body: { code }, cookie: p1.cookie });
+    await call('POST', '/api/tournament-rooms/join', { body: { code }, cookie: p2.cookie });
+    await call('POST', `/api/admin/tournament-rooms/${roomId}/start`, { cookie: admin.cookie });
+    await call('POST', `/api/admin/tournament-rooms/${roomId}/seeds`, { body: { fishId: 'tf_arwana', spotId: 1 }, cookie: admin.cookie });
+
+    const first = await call('POST', `/api/tournament-rooms/${roomId}/seeds/claim`, { body: { fishId: 'tf_arwana' }, cookie: p1.cookie });
+    expect(first.body.claimed).toBe(true);
+    const second = await call('POST', `/api/tournament-rooms/${roomId}/seeds/claim`, { body: { fishId: 'tf_arwana' }, cookie: p2.cookie });
+    expect(second.body.claimed).toBe(false);
+    const view = await call('GET', `/api/tournament-rooms/${roomId}`, { cookie: p2.cookie });
+    expect(view.body.room.seeds[0].caught).toBe(true);
+  });
+
+  it('klaim ditolak untuk yang bukan peserta', async () => {
+    const admin = await account('adminKlaim2', 'ADMIN');
+    const created = await call('POST', '/api/admin/tournament-rooms', { body: { locationId: 'empang', durationMin: 5 }, cookie: admin.cookie });
+    const { code, id: roomId } = created.body.room;
+    const p1 = await account('pemainKlaim3');
+    const p2 = await account('pemainKlaim4');
+    await call('POST', '/api/tournament-rooms/join', { body: { code }, cookie: p1.cookie });
+    await call('POST', '/api/tournament-rooms/join', { body: { code }, cookie: p2.cookie });
+    await call('POST', `/api/admin/tournament-rooms/${roomId}/start`, { cookie: admin.cookie });
+    const outsider = await account('orangLuar');
+    const res = await call('POST', `/api/tournament-rooms/${roomId}/seeds/claim`, { body: { fishId: 'tf_arwana' }, cookie: outsider.cookie });
+    expect(res.status).toBe(403);
+  });
+});

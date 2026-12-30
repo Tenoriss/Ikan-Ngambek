@@ -10,14 +10,17 @@ export interface TournamentFish {
   rarity: 'common' | 'rare' | 'legendary';
   quota: number;
   seedOnly: boolean;
+  minWeight: number; // kg
+  maxWeight: number; // kg
+  pricePerKg: number; // hanya untuk tampilan; ikan turnamen tidak bisa dijual
 }
 
 export const TOURNAMENT_FISH: readonly TournamentFish[] = [
-  { id: 'tf_sepat_emas', name: 'Sepat Emas', rarity: 'common', quota: 6, seedOnly: false },
-  { id: 'tf_tambakan', name: 'Tambakan', rarity: 'common', quota: 6, seedOnly: false },
-  { id: 'tf_patin', name: 'Patin Kampung', rarity: 'rare', quota: 4, seedOnly: true },
-  { id: 'tf_arwana', name: 'Arwana Kampung', rarity: 'rare', quota: 2, seedOnly: true },
-  { id: 'tf_toman', name: 'Toman Raksasa', rarity: 'legendary', quota: 1, seedOnly: true },
+  { id: 'tf_sepat_emas', name: 'Sepat Emas', rarity: 'common', quota: 6, seedOnly: false, minWeight: 0.05, maxWeight: 0.3, pricePerKg: 14 },
+  { id: 'tf_tambakan', name: 'Tambakan', rarity: 'common', quota: 6, seedOnly: false, minWeight: 0.1, maxWeight: 0.6, pricePerKg: 14 },
+  { id: 'tf_patin', name: 'Patin Kampung', rarity: 'rare', quota: 4, seedOnly: true, minWeight: 1.5, maxWeight: 5, pricePerKg: 26 },
+  { id: 'tf_arwana', name: 'Arwana Kampung', rarity: 'rare', quota: 2, seedOnly: true, minWeight: 2, maxWeight: 6, pricePerKg: 30 },
+  { id: 'tf_toman', name: 'Toman Raksasa', rarity: 'legendary', quota: 1, seedOnly: true, minWeight: 5, maxWeight: 12, pricePerKg: 60 },
 ];
 
 /** Titik tebar di peta (koordinat 0–1, relatif terhadap area lokasi). */
@@ -34,4 +37,9 @@ export const TOURNAMENT_SEED_LIMIT = 12;
 
 export function findTournamentFish(id: string): TournamentFish | undefined {
   return TOURNAMENT_FISH.find((f) => f.id === id);
+}
+
+/** ID ikan turnamen selalu berawalan `tf_`. Dipakai server dan klien untuk menolak penjualan. */
+export function isTournamentFishId(id: string): boolean {
+  return id.startsWith('tf_');
 }

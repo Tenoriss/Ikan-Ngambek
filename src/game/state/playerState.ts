@@ -1,3 +1,4 @@
+import { findTournamentFish, isTournamentFishId } from '../../shared/tournamentFish';
 import { BAITS, FREE_WORM_AMOUNT, FREE_WORM_COOLDOWN_MS, RODS, STARTING_ROD_ID, STARTING_WORMS } from '../config/equipment';
 import { ECONOMY } from '../config/economy';
 import { FISH_SPECIES } from '../config/fish';
@@ -156,7 +157,7 @@ export function buyBait(state: PlayerState, baitId: string, quantity: number, no
 }
 
 export function speciesName(speciesId: string): string {
-  return FISH_SPECIES.find((f) => f.id === speciesId)?.name ?? speciesId;
+  return findTournamentFish(speciesId)?.name ?? FISH_SPECIES.find((f) => f.id === speciesId)?.name ?? speciesId;
 }
 
 export interface CatchOutcome {
@@ -245,15 +246,19 @@ export interface SaleOutcome {
  * Fish are always removed when sold, so the cap cannot be bypassed by re-selling.
  */
 export function sellFish(state: PlayerState, uids: string[], now: number, dayKey: string): SaleOutcome {
-  const selected = state.inventory.filter((f) => uids.includes(f.uid));
-  if (selected.length === 0) throw new Error('Tidak ada ikan yang dipilih');
+  // Ikan turnamen dilewati (tidak bisa dijual); ikan lain tetap terjual.
+  const chosen = state.inventory.filter((f) => uids.includes(f.uid));
+  const selected = chosen.filter((f) => !isTournamentFishId(f.speciesId));
+  if (selected.length === 0) {
+    throw new Error(chosen.length > 0 ? 'Ikan turnamen tidak bisa dijual' : 'Tidak ada ikan yang dipilih');
+  }
   const valueSold = selected.reduce((sum, f) => sum + f.value, 0);
   const sales = state.sales.dayKey === dayKey ? state.sales : { dayKey, coins: 0 };
   const remainingCap = Math.max(0, ECONOMY.dailySellCap - sales.coins);
   const coinsGained = Math.min(valueSold, remainingCap);
   const next: PlayerState = {
     ...state,
-    inventory: state.inventory.filter((f) => !uids.includes(f.uid)),
+    inventory: state.inventory.filter((f) => !selected.some((x) => x.uid === f.uid)),
     coins: state.coins + coinsGained,
     sales: { dayKey, coins: sales.coins + coinsGained },
   };

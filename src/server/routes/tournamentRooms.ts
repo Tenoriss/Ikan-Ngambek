@@ -3,6 +3,7 @@ import { findLocation } from '../services/catalog';
 import {
   cancelRoom,
   claimRewards,
+  claimSeed,
   createRoom,
   getRoomForViewer,
   joinRoom,
@@ -115,6 +116,18 @@ export function tournamentRoomRoutes({ db }: RouteDeps): RouteDef[] {
         const code = asString(body.code, 'code', 4, 8);
         const room = await joinRoom(db, { code, accountId: ctx.actor!.id });
         return { body: { room: await viewRoom(db, room, ctx.actor!.id) } };
+      },
+    },
+    {
+      method: 'POST' as const,
+      path: '/api/tournament-rooms/:id/seeds/claim',
+      access: 'player' as const,
+      handler: async (ctx): Promise<HandlerResult> => {
+        const roomId = roomIdOf(ctx.params.id);
+        const body = asObject(ctx.body);
+        const fishId = asString(body.fishId, 'fishId', 1, 40);
+        const claimed = await claimSeed(db, { roomId, accountId: ctx.actor!.id, fishId });
+        return { body: { claimed } };
       },
     },
     {

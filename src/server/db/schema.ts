@@ -155,6 +155,8 @@ CREATE TABLE IF NOT EXISTS tournament_seeds (
   spot_id INTEGER NOT NULL,
   placed_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+ALTER TABLE tournament_seeds ADD COLUMN IF NOT EXISTS caught_by INTEGER REFERENCES accounts(id) ON DELETE SET NULL;
+ALTER TABLE tournament_seeds ADD COLUMN IF NOT EXISTS caught_at TIMESTAMPTZ;
 CREATE INDEX IF NOT EXISTS tournament_seeds_room ON tournament_seeds (room_id);
 CREATE TABLE IF NOT EXISTS tournament_announcements (
   id SERIAL PRIMARY KEY,

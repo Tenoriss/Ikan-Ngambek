@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { GameController } from '../game/gameController';
 import { TUNING } from '../game/fishing/fishingMachine';
-import { FISH_SPECIES } from '../game/config/fish';
 import { RARITIES } from '../game/config/rarity';
+import { findAnySpecies } from '../game/config/tournamentSpecies';
 
 /** Cast power meter. Sweet spot shows where a perfect landing happens. */
 export function CastMeter({ controller }: { controller: GameController }) {
@@ -43,7 +43,7 @@ export function ReelMeter({ controller, night = false }: { controller: GameContr
 
   const m = controller.session.current;
   if (!m || !m.hooked) return null;
-  const fish = FISH_SPECIES.find((f) => f.id === m.hooked?.id);
+  const fish = findAnySpecies(m.hooked?.id ?? '');
   // Malam: ikan tidak dikenali sampai tertangkap. Nama asli tetap muncul di kartu hasil.
   const hidden = night;
   const tolerance = m.context.rod.tensionTolerance;

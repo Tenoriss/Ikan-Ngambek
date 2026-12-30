@@ -1,4 +1,4 @@
-import { FISH_SPECIES } from '../game/config/fish';
+import { findAnySpecies } from '../game/config/tournamentSpecies';
 
 const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
 
@@ -7,7 +7,7 @@ const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
  * so the catch card shows the same fish the player reeled in.
  */
 export function FishPreview({ speciesId, size = 160 }: { speciesId: string; size?: number }) {
-  const species = FISH_SPECIES.find((f) => f.id === speciesId);
+  const species = findAnySpecies(speciesId);
   if (!species) return null;
   const body = hex(species.bodyColor);
   const fin = hex(species.finColor);

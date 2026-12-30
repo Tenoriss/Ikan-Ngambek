@@ -57,6 +57,7 @@ export const api = {
   seedTournamentFish: (id: number, fishId: string, spotId: number) => request<{ seeds: TournamentRoomView['seeds'] }>('POST', `/api/admin/tournament-rooms/${id}/seeds`, { fishId, spotId }),
   joinTournamentRoom: (code: string) => request<{ room: TournamentRoomView }>('POST', '/api/tournament-rooms/join', { code }),
   leaveTournamentRoom: (id: number) => request<{ ok: true }>('POST', `/api/tournament-rooms/${id}/leave`, {}),
+  claimTournamentSeed: (id: number, fishId: string) => request<{ claimed: boolean }>('POST', `/api/tournament-rooms/${id}/seeds/claim`, { fishId }),
   getTournamentRoom: (id: number) => request<{ room: TournamentRoomView }>('GET', `/api/tournament-rooms/${id}`),
   claimTournamentRewards: () => request<TournamentClaimView>('POST', '/api/me/tournament-rewards/claim', {}),
 

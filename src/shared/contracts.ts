@@ -79,7 +79,7 @@ export interface TournamentRoomView {
   endsAt: string | null;
   players: string[];
   standings: { username: string; totalWeight: number; heaviest: number }[];
-  seeds: { id: number; fishId: string; spotId: number }[];
+  seeds: { id: number; fishId: string; spotId: number; caught: boolean }[];
   announcements: { id: number; text: string; at: string }[];
   isAdmin: boolean;
   isMember: boolean;

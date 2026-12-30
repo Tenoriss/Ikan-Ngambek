@@ -262,3 +262,11 @@ Tes balance (sebelum revisi): 300 seed, bot pegang-tegangan, joran Bambu Sederha
 - `TournamentModal.tsx` memakai API asli: buat, gabung dengan kode, ruang tunggu, layar main (sinkron tiap 3 detik, hitung mundur), tebar (admin), hasil akhir. Kode room disimpan di localStorage (`fishingKampung:turnamen:kode`) agar bisa masuk lagi setelah putus.
 - Hadiah diklaim sekali di layar hasil dan menambah saldo lokal lewat `addLedger` tipe `coin_adjust`.
 - Belum: ikan turnamen belum muncul di scene memancing (tebaran baru tercatat di server dan UI); aturan "ikan turnamen tidak bisa dijual" belum dijaga di sisi klien; panel admin khusus laptop belum ada; biaya 1000 coin ditunda.
+
+### Ikan turnamen di memancing (tahap 4)
+- Pool: `src/game/tournament/tournamentPool.ts`. Saat room aktif dan lokasinya sama, ikan biasa turnamen (Sepat Emas, Tambakan) ikut muncul acak. Ikan langka (Patin, Arwana, Toman) hanya masuk pool jika masih ada tebaran admin yang belum tertangkap.
+- Pool dipasang lewat `FishingSession.setTournamentFish`, dimuat ulang tiap 5 detik (`src/ui/useTournamentFishing.ts`). Tangkapan langka mengklaim satu tebaran di server (`POST /api/tournament-rooms/:id/seeds/claim`, pertama yang sampai yang dapat).
+- Telemetri menerima ID `tf_*` dengan rentang berat dari daftar turnamen. Skor room memakai telemetri yang sama.
+- Ikan turnamen tidak bisa dijual: `sellFish` melewatinya, dan checkbox di tas dinonaktifkan. Ikan biasa dalam pilihan yang sama tetap terjual.
+- Pencarian nama memakai `findAnySpecies` (katalog biasa dulu, lalu ikan turnamen).
+- Batasan: penentuan gigitan masih di klien (sama seperti telemetri); server belum memutuskan ikan. Titik tebar tersimpan dan tampil di daftar, tetapi belum dirender di peta. Tebaran langka diambil dari pool, bukan dari titik di peta.

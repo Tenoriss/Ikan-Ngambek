@@ -6,13 +6,13 @@ import { LOCATION_ORDER, LOCATIONS } from '../game/config/locations';
 import type { GameStore } from '../game/state/gameStore';
 import { addLedger, type PlayerState } from '../game/state/playerState';
 import { Modal } from './Modal';
+import { readSavedRoom, saveRoom } from './tournamentSession';
 
 /**
  * Layar turnamen. Semua data dan aturan berasal dari server (room, tebaran, hadiah).
  * Ruang tunggu dan layar main memuat ulang room tiap 3 detik, jadi pemain yang putus bisa masuk lagi
  * dengan kode yang sama dan skornya tetap.
  */
-const CODE_KEY = 'fishingKampung:turnamen:kode';
 const POLL_MS = 3000;
 
 function errorText(err: unknown): string {
@@ -42,11 +42,11 @@ export function TournamentModal({ state, store, isAdmin, onClose }: { state: Pla
 
   // Muat ulang room tersimpan (putus koneksi / tutup layar lalu buka lagi).
   useEffect(() => {
-    const saved = window.localStorage.getItem(CODE_KEY);
+    const saved = readSavedRoom();
     if (!saved) return;
-    api.joinTournamentRoom(saved)
+    api.getTournamentRoom(saved.id)
       .then((res) => setRoom(res.room))
-      .catch(() => window.localStorage.removeItem(CODE_KEY));
+      .catch(() => saveRoom(null));
   }, []);
 
   // Sinkronisasi dengan server.
@@ -98,8 +98,8 @@ export function TournamentModal({ state, store, isAdmin, onClose }: { state: Pla
 
   const remember = (r: TournamentRoomView | null) => {
     setRoom(r);
-    if (r && r.status !== 'cancelled') window.localStorage.setItem(CODE_KEY, r.code);
-    else window.localStorage.removeItem(CODE_KEY);
+    if (r && r.status !== 'cancelled') saveRoom({ id: r.id, code: r.code });
+    else saveRoom(null);
   };
 
   const leave = () => run(async () => {

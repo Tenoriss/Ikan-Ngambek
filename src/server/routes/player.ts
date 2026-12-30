@@ -8,6 +8,8 @@ import type { HandlerResult } from '../http/app';
 import type { RouteDef, RouteDeps } from './index';
 import { ECONOMY } from '../../game/config/economy';
 import type { LocationId } from '../../game/types';
+import { LOCATION_ORDER } from '../../game/config/locations';
+import { findTournamentFish } from '../../shared/tournamentFish';
 
 /** Endpoint pemain. Dilindungi sesi dan mode pemeliharaan. */
 export function playerRoutes({ db }: RouteDeps): RouteDef[] {
@@ -40,10 +42,14 @@ export function playerRoutes({ db }: RouteDeps): RouteDef[] {
       access: 'player' as const,
       handler: async ({ body, actor }): Promise<HandlerResult> => {
         const speciesId = asString(body.speciesId, 'speciesId', 1, 60);
-        const species = findSpecies(speciesId);
+        const tournament = findTournamentFish(speciesId);
+        // Ikan turnamen tidak ada di katalog biasa; rentang berat dan rarity-nya dari daftar turnamen.
+        const species = tournament
+          ? { locations: LOCATION_ORDER as readonly string[], rarity: tournament.rarity, minWeight: tournament.minWeight, maxWeight: tournament.maxWeight }
+          : findSpecies(speciesId);
         if (!species) throw badRequest('Spesies tidak dikenal');
         const locationId = asString(body.locationId, 'locationId', 1, 40);
-        if (!species.locations.includes(locationId as LocationId)) throw badRequest('Spesies tidak ada di lokasi itu');
+        if (!(species.locations as readonly string[]).includes(locationId)) throw badRequest('Spesies tidak ada di lokasi itu');
         const rarity = asOneOf(body.rarity, 'rarity', [species.rarity] as const);
         const weight = asNumber(body.weight, 'weight', species.minWeight - 0.01, species.maxWeight + 0.01);
         await recordCatch(db, actor!.id, { speciesId, locationId, rarity, weight: Math.round(weight * 100) / 100 });
