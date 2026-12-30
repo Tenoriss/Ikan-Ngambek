@@ -1,0 +1,11 @@
+{
+  "name": "fishingKampung",
+  "short_name": "fishingKampung",
+  "description": "Santai mancingnya, ngambek ikannya!",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#2c7a8c",
+  "theme_color": "#2c7a8c",
+  "lang": "id"
+}
