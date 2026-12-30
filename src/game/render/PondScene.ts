@@ -66,6 +66,8 @@ export class PondScene {
   private readonly shadowLayer = new Container();
   private readonly boatShadow = softShadow(1, 1, 0.5);
   private readonly boatGi = glowSprite(1, 1, 0.14, 0xffd9a0);
+  /** Pantulan cahaya lembut (GI 2D) dari air ke karakter di tepi dermaga. */
+  private readonly charGi = glowSprite(1, 1, 0.14, 0xffd9a0);
   /** Tekstur kasar (ringan, statis). */
   private readonly rough = new Roughness(0.045);
   /** God rays dari matahari atau bulan, dan color grading di lapisan paling atas. */
@@ -167,7 +169,7 @@ export class PondScene {
     this.causticsSprite.blendMode = 'add';
     this.causticsSprite.alpha = 0.1;
     this.fresnelBand.alpha = 0.35;
-    this.shadowLayer.addChild(this.boatShadow, this.boatGi);
+    this.shadowLayer.addChild(this.boatShadow, this.boatGi, this.charGi);
     stage.addChild(this.art, this.backdrop, this.starGfx, this.waterStatic, this.water, this.swimmers, this.fxLayer, this.shadowLayer, this.hookedHalo, this.hookedGfx, this.dock, this.line, this.bobberGfx, this.character, this.nightGfx, this.lightGfx, this.fx, this.catchGfx, this.rays.g, this.grade);
     this.rough.attach(stage);
 
@@ -546,6 +548,12 @@ export class PondScene {
     const s = this.scale();
     const pos = this.charPos();
     this.character.position.set(pos.x, pos.y);
+    const gs = this.scale();
+    this.charGi.position.set(pos.x, pos.y + 6 * gs);
+    this.charGi.width = 110 * gs;
+    this.charGi.height = 34 * gs;
+    this.charGi.tint = scatterTint(this.night);
+    this.charGi.alpha = this.night ? 0.2 : 0.14;
     this.character.scale.set(s);
     const phase = machine?.phase ?? 'idle';
     let pose: CharacterPose = 'idle';
