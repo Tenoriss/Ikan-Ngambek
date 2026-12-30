@@ -1,4 +1,4 @@
-import { Application, Container, Graphics, Text } from 'pixi.js';
+import { Application, Container, Graphics, Sprite, Text } from 'pixi.js';
 import { HOME_INTERACTABLES, HOME_WORLD, cameraOffsetX, nearestInteractable, stepPlayer, type InteractableId, type Vec2 } from '../world/homeWorld';
 import { drawCharacter, PLAYER_PALETTE, type CharacterPalette } from './drawCharacter';
 import { drawMotorbike } from './drawMotorbike';
@@ -6,6 +6,7 @@ import { drawMoon, drawStars, seeded as seededRng, starField, type Star } from '
 import { WaterDisplacement, prefersReducedMotion } from './waterDisplacement';
 import { Roughness } from './roughness';
 import { configureHalo, scatterPalette, scatterTint } from './subsurface';
+import { glowSprite, softShadow } from './surfaceFx';
 
 /**
  * Home hub scene. Side-on 2.5D village: the player's house, a shop stall, and the Ojek Pancing post.
@@ -42,6 +43,10 @@ export class HomeScene {
   private readonly labels = new Container();
   private readonly player = new Container();
   private readonly playerHalo = new Graphics();
+  /** Bayangan lembut dan pantulan cahaya jendela (GI 2D), di atas tanah dan di bawah karakter. */
+  private readonly homeFx = new Container();
+  private readonly windowGi: ReturnType<typeof glowSprite>[] = [];
+  private readonly playerShadow = softShadow(64, 16, 0.4);
   private readonly playerHaloRod = new Graphics();
   private readonly playerBody = new Graphics();
   private readonly playerRod = new Graphics();
@@ -108,10 +113,23 @@ export class HomeScene {
 
     this.buildWorld();
     configureHalo(this.playerHalo, 0.3);
-    this.player.addChild(this.playerHalo, this.playerBody, this.playerRod);
+    this.player.addChild(this.playerShadow, this.playerHalo, this.playerBody, this.playerRod);
+    // Bayangan lembut di bawah rumah, toko, dan pos Ojek.
+    this.homeFx.addChild(
+      placed(softShadow(440, 40, 0.38), 430, 528),
+      placed(softShadow(230, 26, 0.32), 1000, 530),
+      placed(softShadow(240, 26, 0.32), 1600, 532),
+    );
+    // Pantulan cahaya jendela ke tanah (GI 2D).
+    for (const wx of [334, 538]) {
+      const gi = glowSprite(150, 80, 0.12, 0xffd27a);
+      gi.position.set(wx, 470);
+      this.windowGi.push(gi);
+      this.homeFx.addChild(gi);
+    }
     this.npcShop.addChild(this.npcShopBody, this.npcShopRod);
     this.npcOjek.addChild(this.npcOjekBody, this.npcOjekRod);
-    this.world.addChild(this.staticGfx, this.labels, this.motor, this.npcShop, this.npcOjek, this.dyn, this.player);
+    this.world.addChild(this.staticGfx, this.homeFx, this.labels, this.motor, this.npcShop, this.npcOjek, this.dyn, this.player);
     app.stage.addChild(this.sky, this.stars, this.clouds, this.world, this.nightGfx);
 
     this.warp.attach(app.stage);
@@ -318,6 +336,7 @@ export class HomeScene {
       this.opts.onNearbyChange(near);
     }
     this.warp.update(this.time, HOME_WARP);
+    for (const gi of this.windowGi) gi.alpha = this.night ? 0.28 : 0.12;
     this.layout();
     this.drawActors();
     this.drawDynamic();
@@ -396,6 +415,12 @@ export class HomeScene {
       this.clouds.circle(cx - 24, cy + 8, 18).fill({ color: 0xffffff, alpha: 0.85 });
     }
   }
+}
+
+/** Menempatkan sprite di koordinat dunia dan mengembalikannya (untuk dirangkai). */
+function placed(sp: Sprite, x: number, y: number): Sprite {
+  sp.position.set(x, y);
+  return sp;
 }
 
 function mix(a: number, b: number, t: number): number {

@@ -1,4 +1,4 @@
-import { Application, Container, Graphics } from 'pixi.js';
+import { Application, Container, Graphics, Sprite, TilingSprite } from 'pixi.js';
 import type { FishingMachine } from '../fishing/fishingMachine';
 import type { SessionEvent } from '../fishing/fishingSession';
 import type { FishingPhase, LocationId, RarityId } from '../types';
@@ -10,6 +10,7 @@ import { drawMoon, drawStars, starField, type Star } from './nightSky';
 import { WaterDisplacement, prefersReducedMotion } from './waterDisplacement';
 import { Roughness } from './roughness';
 import { configureHalo, mixTowards, scatterPalette, scatterTint } from './subsurface';
+import { causticTexture, fresnelTexture, glowSprite, softShadow, specularStrip } from './surfaceFx';
 import { PLAYER_PALETTE } from './drawCharacter';
 import { themeFor, type LocationTheme } from './themes';
 
@@ -39,8 +40,8 @@ const ROD_TIP_IDLE = { x: 58, y: -92 };
 const BOAT_X = 0.3;
 const BOAT_WATER_Y = 0.6;
 
-/** Kekuatan distorsi seluruh scene empang. */
-const POND_WARP = 3;
+/** Refraksi: kekuatan distorsi untuk ikan di bawah permukaan. */
+const REFRACTION = 4;
 
 export class PondScene {
   private app: Application | null = null;
@@ -49,8 +50,17 @@ export class PondScene {
   private readonly water = new Graphics();
   private readonly waterStatic = new Graphics();
   private readonly waterDistort = new WaterDisplacement(9);
-  /** Distorsi lembut seluruh scene empang (fatamorgana panas di atas air). */
-  private readonly sceneWarp = new WaterDisplacement(POND_WARP);
+  /** Refraksi: ikan di bawah air sedikit terdistorsi. */
+  private readonly refract = new WaterDisplacement(REFRACTION);
+  /** Lapisan efek permukaan: caustics, fresnel, dan pantulan bulan atau matahari. */
+  private readonly fxLayer = new Container();
+  private readonly causticsSprite = new TilingSprite({ texture: causticTexture(), width: 1, height: 1 });
+  private readonly fresnelBand = new Sprite(fresnelTexture());
+  private readonly glint = glowSprite(1, 1, 0.2, 0xfff3c4);
+  /** Lapisan bayangan dan GI di bawah perahu. */
+  private readonly shadowLayer = new Container();
+  private readonly boatShadow = softShadow(1, 1, 0.5);
+  private readonly boatGi = glowSprite(1, 1, 0.14, 0xffd9a0);
   /** Tekstur kasar (ringan, statis). */
   private readonly rough = new Roughness(0.045);
   private readonly swimmers = new Container();
@@ -134,13 +144,18 @@ export class PondScene {
       this.swimmers.addChild(halo, g);
     }
     this.waterDistort.attach(stage);
-    this.sceneWarp.attach(stage);
+    this.refract.attach(stage);
     const reduced = prefersReducedMotion();
     this.water.filters = reduced ? [] : [this.waterDistort.filter];
-    stage.filters = reduced ? [] : [this.sceneWarp.filter];
+    this.swimmers.filters = reduced ? [] : [this.refract.filter];
     this.waterDistort.setEnabled(!reduced);
-    this.sceneWarp.setEnabled(!reduced);
-    stage.addChild(this.backdrop, this.starGfx, this.waterStatic, this.water, this.swimmers, this.hookedHalo, this.hookedGfx, this.dock, this.line, this.bobberGfx, this.character, this.nightGfx, this.lightGfx, this.fx, this.catchGfx);
+    this.refract.setEnabled(!reduced);
+    this.fxLayer.addChild(this.causticsSprite, this.fresnelBand, this.glint);
+    this.causticsSprite.blendMode = 'add';
+    this.causticsSprite.alpha = 0.1;
+    this.fresnelBand.alpha = 0.35;
+    this.shadowLayer.addChild(this.boatShadow, this.boatGi);
+    stage.addChild(this.backdrop, this.starGfx, this.waterStatic, this.water, this.swimmers, this.fxLayer, this.shadowLayer, this.hookedHalo, this.hookedGfx, this.dock, this.line, this.bobberGfx, this.character, this.nightGfx, this.lightGfx, this.fx, this.catchGfx);
     this.rough.attach(stage);
 
     app.ticker.add((ticker) => this.frame(ticker.deltaMS / 1000));
@@ -254,6 +269,17 @@ export class PondScene {
     this.h = this.app.screen.height;
     this.drawBackdrop();
     this.rough.resize(this.w, this.h);
+    const top = this.h * 0.52;
+    this.causticsSprite.width = this.w;
+    this.causticsSprite.height = this.h - top;
+    this.causticsSprite.position.set(0, top);
+    this.fresnelBand.position.set(0, top);
+    this.fresnelBand.width = this.w;
+    this.fresnelBand.height = this.h * 0.12;
+    this.glint.anchor.set(0.5, 0);
+    this.glint.position.set(this.w * 0.82, top);
+    this.glint.width = this.w * 0.12;
+    this.glint.height = this.h * 0.42;
   }
 
   private drawBackdrop(): void {
@@ -305,7 +331,22 @@ export class PondScene {
     const machine = this.getMachine();
     this.phase = machine?.phase ?? 'idle';
     this.waterDistort.update(this.time, 9);
-    this.sceneWarp.update(this.time, POND_WARP);
+    this.refract.update(this.time, REFRACTION);
+    // Caustics bergerak pelan di permukaan; kilau bulan atau matahari berkedip lembut.
+    this.causticsSprite.tilePosition.set(this.time * 14, this.time * 9);
+    this.glint.alpha = (this.night ? 0.2 : 0.14) + 0.05 * Math.sin(this.time * 1.3);
+    this.glint.tint = this.night ? 0xcfe0ff : 0xfff3c4;
+    // Bayangan perahu dan pantulan hangat (GI 2D) di air sekitarnya.
+    const s = this.scale();
+    const deck = this.boatDeckY();
+    this.boatShadow.position.set(this.w * BOAT_X, deck + 22 * s);
+    this.boatShadow.width = 200 * s;
+    this.boatShadow.height = 22 * s;
+    this.boatGi.position.set(this.w * BOAT_X, deck + 30 * s);
+    this.boatGi.width = 320 * s;
+    this.boatGi.height = 84 * s;
+    this.boatGi.tint = scatterTint(this.night);
+    this.boatGi.alpha = this.night ? 0.22 : 0.14;
     this.drawWater();
     this.drawSwimmers();
     this.drawDockDynamic();
@@ -431,6 +472,8 @@ export class PondScene {
     const top = h * 0.46;
     // Perahu kayu: tempat duduk pemancing, mengapung dan bergoyang pelan.
     this.drawBoat(g, s);
+    // Kilap kayu perahu (PBR 2D: roughness rendah = sorot tajam).
+    specularStrip(g, this.w * BOAT_X - 70 * s, this.boatDeckY() - 1, 140 * s, 0.3);
     // Bucket
     g.roundRect(w * 0.44, top - 12 * s, 22 * s, 18 * s, 3).fill(0x3d7fd1);
     g.rect(w * 0.44 - 2, top - 14 * s, 26 * s, 3 * s).fill(0x2a5c99);

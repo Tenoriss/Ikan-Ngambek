@@ -23,6 +23,7 @@ Status: **Phase 1 — revisi hub-and-spoke + Admin Mode awal** (berjalan lokal d
 - Tidur: masuk rumah (E di pintu), pilih **Tidur sampai pagi** atau **Tidur sebentar sampai malam**. Stamina naik bertahap, dan kamu bisa **bangun kapan saja** lewat "Bangun sekarang".
 - Malam menampilkan bulan dan bintang di rumah dan empang.
 - Efek displacement (distorsi peta noise yang bergerak pelan) dipakai di rumah dan empang: air lebih kuat, seluruh scene lembut. Dimatikan jika sistem meminta gerakan dikurangi.
+- **Efek permukaan 2D**: caustics di air, kilau fresnel bulan atau matahari, bayangan lembut di bawah perahu dan bangunan, refraksi ikan di bawah air, kilap kayu perahu, dan pantulan cahaya lampu (GI sederhana). Semua tekstur dibuat sekali agar ringan. Ini pendekatan 2D untuk ide PBR, GI, dan fresnel, bukan perhitungan fisik.
 - **Subsurface scattering** (versi 2D murah): ikan dan karakter punya tepi cahaya hangat di siang dan dingin di malam, seolah cahaya menembus bagian tipis.
 - Tekstur **roughness** (grain halus) di rumah dan empang. Dibuat sekali dan tidak membebani frame.
 

@@ -33,6 +33,15 @@ Tidur dan langit malam (revisi lanjutan):
 - Hasil (stamina dan waktu) ditulis ke state hanya saat bangun (`finishSleep`). Logika murni di `src/game/state/sleep.ts` (+ `sleep.test.ts`).
 - Reload di tengah tidur membatalkan tidur tanpa menambah stamina. Ini sengaja: tidak ada celah pemulihan.
 - Displacement air empang: `src/game/render/waterDisplacement.ts`. Peta offset procedural (value noise periodik 512 px, tanpa aset), digeser pelan tiap frame, dengan `DisplacementFilter` PixiJS 8 pada lapisan garis air (`PondScene.water`). Kekuatan 9 dengan ayunan kecil. Dimatikan jika pengguna memilih reduced motion. Air dan ikan di empang tetap kuat; UI React tidak terdistorsi.
+- Paket efek permukaan 2D (`src/game/render/surfaceFx.ts`). Semua tekstur dibuat sekali (canvas) dan dipakai ulang oleh sprite:
+  - **Procedural noise:** value noise periodik (`valueNoise`), dasar caustics.
+  - **Caustics:** pola ridged noise (pangkat 22, tipis) bergerak pelan di air, blend additive, alpha 0,1.
+  - **Fresnel:** gradien horizon di air, plus kilau bulan atau matahari yang berkedip (`glint`).
+  - **Soft shadow:** sprite bayangan radial di bawah perahu, rumah, toko, pos Ojek, dan karakter.
+  - **Refraction:** ikan di bawah permukaan (`swimmers`) didistorsi peta displacement (kekuatan 4), hanya pada area ikan.
+  - **PBR 2D:** kilap kayu perahu (`specularStrip`) dengan roughness 0,3; sorot tipis dan terang, bukan shading fisik.
+  - **GI 2D:** pantulan hangat dari lampu jendela ke tanah rumah dan pantulan perahu ke air (glow additive). Bukan radiosity.
+- Filter layar penuh di empang dihapus (`sceneWarp`) untuk menjaga ringan. Empang sekarang memakai displacement air (kekuatan 9) dan refraksi ikan (kekuatan 4), keduanya terbatas pada area yang perlu.
 - Subsurface scattering (pendekatan 2D murah): `src/game/render/subsurface.ts`. Ikan (swimmer dan ikan yang dilawan) dan karakter digambar ulang sedikit lebih besar (1,06–1,12x) di belakang sprite asli, dengan warna dicampur ke warna cahaya dan blend additive, alpha 0,3–0,35. Yang terlihat hanya tepi hangat (siang) atau dingin (malam), seperti cahaya yang menembus sirip dan tepi tubuh. Tanpa blur, jadi biayanya kecil: satu gambar ulang per ikan dan karakter.
 - Efek roughness: grain statis 128 px (`src/game/render/roughness.ts`) di atas scene rumah dan empang, alpha 0,045. Murah: tekstur dibuat sekali, tanpa filter dan tanpa perhitungan per frame. Dipilih agar tetap ringan.
 - Distorsi seluruh scene: rumah (kekuatan 3) dan empang (kekuatan 3) memakai filter displacement di `app.stage`, lembut seperti fatamorgana panas. Sprite peta ikut scene.
@@ -87,6 +96,9 @@ Admin Mode (sesi ini, belum di-commit pada saat catatan ini ditulis):
 - Ikan malam "Unknown" hanya diverifikasi di tampilan panel tarik, belum pada saat gigitan nyata.
 - Stamina di HUD bisa tampak tidak berubah selama beberapa detik pertama karena sinkronisasi 0,5 detik.
 - Dua filter displacement layar penuh di empang bertentangan dengan tujuan ringan. Jika performa di HP buruk, filter scene empang (`sceneWarp`) dimatikan lebih dulu.
+- Tidak ada PBR, GI, atau fresnel fisik. Semua pendekatan 2D untuk kesan visualnya saja.
+- Uji FPS di headless (software GL) menunjukkan sekitar 3 FPS, baik sebelum maupun sesudah paket ini (baseline 3,5). Angka ini tidak mewakili HP. Pengukuran di perangkat sungguhan belum dilakukan.
+- Di headless, klik Playwright pada tombol Pulang timeout karena frame sangat lambat; klik lewat JavaScript berhasil. Ini masalah lingkungan uji, bukan bug UI.
 - Subsurface scattering hanya untuk ikan yang berenang, ikan yang dilawan, dan karakter. Ikan yang sudah ditangkap (kartu) belum memakai halo.
 - Displacement diuji secara visual (screenshot) di rumah dan empang. Belum diuji di perangkat sentuh. Dua filter layar penuh di empang (air dan scene) bisa berat di HP lama.
 - Tidur masih berupa menu dari pintu rumah (bukan interior rumah yang bisa dijelajahi). Interior adalah pekerjaan berikutnya.
