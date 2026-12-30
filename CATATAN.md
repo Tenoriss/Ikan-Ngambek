@@ -130,7 +130,7 @@ Admin Mode (sesi ini, belum di-commit pada saat catatan ini ditulis):
 
 **Profil dan Turnamen (tahap UI)**
 - **Profil** (`ProfileModal.tsx`, tombol 👤 Profil di rumah): nama, saldo Coin Fish, koleksi ikan, total tangkapan, ikan terberat (dari Fishdex), tombol dandani karakter, musik dan efek, keluar akun. Data nyata dari state lokal. Turnamen diikuti dan juara masih 0 dengan tanda "belum terhubung".
-- **Ganti PIN** belum tersedia. Keputusan: login PIN angka. Ini butuh migrasi akun: kata sandi lama tidak bisa diubah otomatis menjadi PIN. Perlu keputusan sebelum dikerjakan.
+- **Ganti PIN** sudah tersedia (`POST /api/auth/pin`): wajib PIN lama, PIN baru 4–6 angka, disimpan sebagai hash scrypt, percobaan dibatasi, sesi perangkat lain dicabut, dicatat di audit log. Pendaftaran masih memakai kata sandi dan akun lama belum dimigrasi ke PIN; itu tahap berikutnya.
 - **Ulangi tutorial** belum bisa: tutorial belum dibuat di game ini.
 - **Turnamen** (`TournamentModal.tsx`, tombol 🏆 Turnamen): layar lobi, ruang tunggu, main, dan hasil. Semua datanya CONTOH dan diberi label. Belum ada server turnamen, jadi tidak ada room, biaya 1000 coin, atau hadiah yang nyata.
 - Aturan turnamen dari brief yang belum dibangun di server: room code, 2–20 pemain, 5–7 menit, nilai dari total berat (seri: ikan terberat), admin menebar ikan dari daftar dev khusus turnamen, ikan turnamen tidak bisa dijual, pemulihan koneksi, hadiah 500/350/150 dengan minimal 5 pemain dan maksimal 3 hadiah per akun per hari.
@@ -162,7 +162,7 @@ Belum selesai (jangan diklaim selesai):
 - Fitur: 5 thumbnail di `public/assets/landing/feature-*.png`, kartu dengan hover naik ringan.
 - "MULAI BERMAIN" membuka form login (`AuthScreen`, tombol Kembali). "JELAJAHI GAME" menggulir ke bagian fitur.
 - Nama tampilan tetap **fishingKampung** (sesuai aturan nama game). Tagline dan deskripsi memakai teks dari brief.
-- Login memakai username dan kata sandi yang sudah ada di server. Belum ada login PIN; itu perlu perubahan server dan belum dibuat.
+- Login memakai username dan kata sandi/PIN yang tersimpan di server. Pendaftaran PIN dan migrasi akun lama belum dibuat.
 - Aset dibuat dengan generate_image, gaya cat air kartun yang sama dengan latar layar depan.
 - Perbaikan layout: teks deskripsi dan tagline di kartu hero tidak lagi melewati tepi kartu (max-width 100%). Dicek di lebar preview 886 px dan HP 390 px.
 
@@ -281,3 +281,10 @@ Tes balance (sebelum revisi): 300 seed, bot pegang-tegangan, joran Bambu Sederha
 - Belum terverifikasi: panggilan API dari perangkat (fetch dari sandbox gagal). Cek log fungsi di dashboard Vercel saat pertama dipakai.
 - Keamanan: password DB sempat tercantum di riwayat percakapan. Ganti password di Supabase dan perbarui `DATABASE_URL` di Vercel.
 - Admin: daftar akun lewat aplikasi, lalu jadikan ADMIN lewat SQL (`UPDATE accounts SET role='ADMIN' WHERE username=...`) atau `npm run admin:promote` dengan `DATABASE_URL`.
+
+## Landscape di HP
+- Saran putar HP berupa banner kecil di atas (hanya layar sentuh potret), bisa ditutup, tidak memblokir landing atau permainan.
+- `public/manifest.webmanifest` memakai `orientation: landscape`; browser Android mencoba mengunci landscape pada sentuhan pertama. iOS mengabaikan kunci orientasi.
+
+## Deploy Vercel
+- SSO Protection pada proyek `fishingkampung` aktif (`all_except_custom_domains`), sehingga pemain di luar tim tidak bisa membuka API. Nonaktifkan lewat dashboard Vercel: Project Settings → Deployment Protection. Connector Vercel tidak mengekspos pengaturan ini.

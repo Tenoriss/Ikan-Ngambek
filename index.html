@@ -10,34 +10,45 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <title>fishingKampung</title>
     <style>
-      /* Game dimainkan landscape di HP. Overlay ini hanya untuk layar sentuh dalam posisi potret. */
+      /* Saran putar HP: banner kecil yang bisa ditutup, tidak memblokir landing atau permainan. */
       #rotate-hint { display: none; }
       @media (orientation: portrait) and (pointer: coarse) {
-        #rotate-hint {
-          position: fixed; inset: 0; z-index: 99999; display: flex;
-          flex-direction: column; align-items: center; justify-content: center; gap: 16px;
-          padding: 24px; text-align: center; background: #2c7a8c; color: #fff;
-          font-family: 'Baloo 2', 'Nunito', system-ui, sans-serif;
+        #rotate-hint.show {
+          position: fixed; left: 8px; right: 8px; top: calc(env(safe-area-inset-top, 0px) + 6px); z-index: 9000;
+          display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px;
+          background: rgba(44, 122, 140, 0.94); color: #fff; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+          font-family: 'Nunito', system-ui, sans-serif; font-size: 13px; line-height: 1.3;
         }
-        #rotate-hint svg { width: 72px; height: 72px; }
-        #rotate-hint p { margin: 0; font-size: 20px; font-weight: 700; }
-        #rotate-hint small { font-family: 'Nunito', system-ui, sans-serif; font-size: 15px; opacity: 0.9; }
+        #rotate-hint svg { width: 26px; height: 26px; flex: none; }
+        #rotate-hint p { margin: 0; flex: 1; }
+        #rotate-hint button {
+          pointer-events: auto; border: 0; border-radius: 10px; padding: 4px 9px; background: #fff; color: #2c7a8c;
+          font-weight: 800; font-family: 'Baloo 2', 'Nunito', system-ui, sans-serif; cursor: pointer;
+        }
       }
     </style>
   </head>
   <body>
-    <div id="rotate-hint" role="status" aria-live="polite">
+    <div id="rotate-hint" role="status">
       <svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <rect x="20" y="8" width="24" height="48" rx="5" />
         <path d="M32 50h.01" />
-        <path d="M56 26v12M8 26v12" opacity="0.5" />
-        <path d="M46 14 56 4M56 4h-8M56 4v8" />
       </svg>
-      <p>Putar HP ke mode mendatar</p>
-      <small>fishingKampung dimainkan dalam posisi landscape.</small>
+      <p>Putar HP ke mode mendatar untuk bermain.</p>
+      <button type="button" id="rotate-hint-close" aria-label="Tutup saran">Tutup</button>
     </div>
     <div id="root"></div>
     <script>
+      (function () {
+        var hint = document.getElementById('rotate-hint');
+        if (!hint) return;
+        if (sessionStorage.getItem('fk-rotate-hint') === 'closed') { hint.remove(); return; }
+        hint.classList.add('show');
+        document.getElementById('rotate-hint-close').addEventListener('click', function () {
+          sessionStorage.setItem('fk-rotate-hint', 'closed');
+          hint.remove();
+        });
+      })();
       // Coba kunci orientasi ke landscape pada sentuhan pertama (browser Android mendukungnya; iOS mengabaikan).
       document.addEventListener('pointerdown', function lockLandscape() {
         try {

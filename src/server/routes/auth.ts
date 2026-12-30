@@ -1,5 +1,5 @@
 import { DUMMY_HASH_PROMISE, hashPassword, verifyPassword } from '../auth/password';
-import { createSession, deleteSession } from '../auth/sessions';
+import { createSession, deleteSession, hashToken } from '../auth/sessions';
 import { sessionCookie, type HandlerResult } from '../http/app';
 import { HttpError, badRequest } from '../http/errors';
 import { asString } from '../http/validate';
@@ -98,6 +98,32 @@ export function authRoutes({ db, config, limiter }: RouteDeps): RouteDef[] {
       handler: async ({ token }): Promise<HandlerResult> => {
         if (token) await deleteSession(db, token);
         return { body: { ok: true }, setCookie: null };
+      },
+    },
+    {
+      method: 'POST' as const,
+      path: '/api/auth/pin',
+      access: 'session' as const,
+      handler: async ({ body, actor, token, ip }): Promise<HandlerResult> => {
+        // Ganti PIN: wajib PIN lama. PIN baru 4–6 angka, disimpan sebagai hash (tidak pernah plaintext).
+        const current = typeof body.currentPin === 'string' ? body.currentPin : '';
+        const next = typeof body.newPin === 'string' ? body.newPin : '';
+        if (!/^\d{4,6}$/.test(next)) throw badRequest('PIN baru harus 4–6 angka');
+        const key = `pin|${actor!.id}`;
+        if (limiter.isBlocked(key)) throw new HttpError(429, 'rate_limited', 'Terlalu banyak percobaan. Coba lagi beberapa menit lagi.');
+        const rows = await db.query<{ password_hash: string }>('SELECT password_hash FROM accounts WHERE id = $1', [actor!.id]);
+        const row = rows[0];
+        if (!row || !(await verifyPassword(current, row.password_hash))) {
+          limiter.recordFailure(key);
+          throw new HttpError(401, 'invalid_credentials', 'PIN lama salah');
+        }
+        limiter.reset(key);
+        const hash = await hashPassword(next);
+        await db.query('UPDATE accounts SET password_hash = $1 WHERE id = $2', [hash, actor!.id]);
+        // Cabut sesi lain; sesi perangkat ini tetap aktif.
+        await db.query('DELETE FROM sessions WHERE account_id = $1 AND token_hash <> $2', [actor!.id, hashToken(token ?? '')]);
+        await recordAudit(db, { actor: { id: actor!.id, username: actor!.username }, action: 'auth.pin_changed', target: String(actor!.id), ip });
+        return { body: { ok: true } };
       },
     },
     {

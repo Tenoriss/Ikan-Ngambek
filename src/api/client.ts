@@ -41,6 +41,7 @@ export const api = {
   logout: () => request<{ ok: true }>('POST', '/api/auth/logout', {}),
   me: () => request<{ account: AccountView; maintenance: boolean }>('GET', '/api/auth/me'),
   publicConfig: () => request<PublicConfig>('GET', '/api/public/config'),
+  changePin: (currentPin: string, newPin: string) => request<{ ok: true }>('POST', '/api/auth/pin', { currentPin, newPin }),
 
   // Pemain
   heartbeat: (scene: 'home' | 'fishing', locationId?: string) =>
