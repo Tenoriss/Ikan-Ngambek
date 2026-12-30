@@ -11,7 +11,7 @@ import { WaterDisplacement, prefersReducedMotion } from './waterDisplacement';
 import { Roughness } from './roughness';
 import { configureHalo, mixTowards, scatterPalette, scatterTint } from './subsurface';
 import { causticTexture, fresnelTexture, glowSprite, softShadow, specularStrip } from './surfaceFx';
-import { barkLines, canopySpeckle, grassBlades } from './surfaceDetail';
+import { barkLines, canopyRim, canopySpeckle, grassBlades, rimColor } from './surfaceDetail';
 import { PLAYER_PALETTE } from './drawCharacter';
 import { themeFor, type LocationTheme } from './themes';
 
@@ -311,6 +311,8 @@ export class PondScene {
       barkLines(g, w * tx - 5 * s, h * ty + tr * 0.6 * s, h * ty + tr * 0.6 * s + h * 0.14, 10 * s, rnd, 3);
       canopySpeckle(g, w * tx, h * ty + tr * 0.1 * s, tr * s, rnd, 34);
       canopySpeckle(g, w * tx - 12 * s, h * ty + tr * 0.4 * s, tr * 0.7 * s, rnd, 16);
+      const rim = rimColor(this.night);
+      canopyRim(g, w * tx, h * ty + tr * 0.1 * s, tr * s, rim.color, rim.alpha);
     }
     // Helai rumput di tepi bank
     grassBlades(g, 0, w, h * 0.4, h * 0.52, seeded(19), Math.round(w / 3), [0x5f9a48, 0x9ad46a, 0x4d8a3a]);

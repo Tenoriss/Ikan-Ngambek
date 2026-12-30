@@ -66,3 +66,20 @@ export function mountainFacets(g: Graphics, ridge: readonly number[], rnd: Rnd, 
     g.circle(x, y, 1 + rnd() * 1.5).fill({ color: 0x2f5f3a, alpha: 0.3 });
   }
 }
+
+/** Cahaya tepi di sisi kanan atas kanopi (arah matahari atau bulan). Digambar ulang saat waktu berganti. */
+export function canopyRim(g: Graphics, cx: number, cy: number, r: number, color: number, alpha: number): void {
+  g.arc(cx, cy, r * 0.92, -Math.PI * 0.8, -Math.PI * 0.15).stroke({ width: 3, color, alpha });
+}
+
+/** Cahaya tepi di punggung gunung (polyline atas). */
+export function ridgeRim(g: Graphics, ridge: readonly number[], color: number, alpha: number): void {
+  for (let i = 0; i + 3 < ridge.length; i += 2) {
+    g.moveTo(ridge[i], ridge[i + 1] - 1).lineTo(ridge[i + 2], ridge[i + 3] - 1).stroke({ width: 2.5, color, alpha });
+  }
+}
+
+/** Warna cahaya tepi: hangat saat siang, dingin saat malam (bulan). */
+export function rimColor(night: boolean): { color: number; alpha: number } {
+  return night ? { color: 0xbcd4ff, alpha: 0.34 } : { color: 0xfff3c4, alpha: 0.3 };
+}

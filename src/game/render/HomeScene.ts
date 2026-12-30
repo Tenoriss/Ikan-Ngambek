@@ -7,7 +7,7 @@ import { WaterDisplacement, prefersReducedMotion } from './waterDisplacement';
 import { Roughness } from './roughness';
 import { configureHalo, scatterPalette, scatterTint } from './subsurface';
 import { glowSprite, softShadow } from './surfaceFx';
-import { barkLines, canopySpeckle, grassBlades, mountainFacets } from './surfaceDetail';
+import { barkLines, canopyRim, canopySpeckle, grassBlades, mountainFacets, ridgeRim, rimColor } from './surfaceDetail';
 
 /**
  * Home hub scene. Side-on 2.5D village: the player's house, a shop stall, and the Ojek Pancing post.
@@ -48,6 +48,13 @@ export class HomeScene {
   private readonly homeFx = new Container();
   private readonly windowGi: ReturnType<typeof glowSprite>[] = [];
   private readonly playerShadow = softShadow(64, 16, 0.4);
+  /** Cahaya tepi dari matahari (siang) atau bulan (malam) di pohon dan gunung. */
+  private readonly rimGfx = new Graphics();
+  /** Cahaya tepi punggung gunung: di bawah bangunan agar tidak melintasi rumah. */
+  private readonly hillRimGfx = new Graphics();
+  /** Bangunan (rumah, toko, pos Ojek) di layer sendiri, di atas cahaya gunung. */
+  private readonly buildingGfx = new Graphics();
+  private readonly canopies: { x: number; y: number; r: number }[] = [];
   private readonly playerHaloRod = new Graphics();
   private readonly playerBody = new Graphics();
   private readonly playerRod = new Graphics();
@@ -85,6 +92,7 @@ export class HomeScene {
   /** Malam: lapisan biru gelap di atas scene. Boleh dipanggil sebelum atau sesudah mount. */
   setNight(on: boolean): void {
     this.night = on;
+    this.drawRim();
     this.relayout();
   }
 
@@ -130,7 +138,7 @@ export class HomeScene {
     }
     this.npcShop.addChild(this.npcShopBody, this.npcShopRod);
     this.npcOjek.addChild(this.npcOjekBody, this.npcOjekRod);
-    this.world.addChild(this.staticGfx, this.homeFx, this.labels, this.motor, this.npcShop, this.npcOjek, this.dyn, this.player);
+    this.world.addChild(this.staticGfx, this.hillRimGfx, this.rimGfx, this.buildingGfx, this.homeFx, this.labels, this.motor, this.npcShop, this.npcOjek, this.dyn, this.player);
     app.stage.addChild(this.sky, this.stars, this.clouds, this.world, this.nightGfx);
 
     this.warp.attach(app.stage);
@@ -211,6 +219,7 @@ export class HomeScene {
       g.circle(tx, 300, 50).fill(0x3f8f3a);
       g.circle(tx - 26, 320, 34).fill(0x2f7a32);
       g.circle(tx + 28, 322, 32).fill(0x367f36);
+      this.canopies.push({ x: tx, y: 300, r: 50 }, { x: tx - 26, y: 320, r: 34 }, { x: tx + 28, y: 322, r: 32 });
       canopySpeckle(g, tx, 300, 50, rnd, 40);
       canopySpeckle(g, tx - 26, 320, 34, rnd, 24);
       canopySpeckle(g, tx + 28, 322, 32, rnd, 22);
@@ -240,9 +249,10 @@ export class HomeScene {
       g.rect(x, 430, 8, 50).fill(0xf0e0c0);
       g.rect(x - 4, 434, 48, 6).fill(0xe2cfa6);
     }
-    this.drawHouse(g);
-    this.drawStall(g);
-    this.drawOjekPost(g);
+    this.drawRim();
+    this.drawHouse(this.buildingGfx);
+    this.drawStall(this.buildingGfx);
+    this.drawOjekPost(this.buildingGfx);
 
     // Lamp posts
     for (const lx of [820, 2000]) {
@@ -257,6 +267,18 @@ export class HomeScene {
 
     // Butterflies (animated in frame)
     for (let i = 0; i < 4; i++) this.butterflies.push({ baseX: 300 + i * 500, baseY: 380 + rnd() * 40, phase: rnd() * 6, color: [0xff9ad5, 0xffe066, 0x9ad5ff, 0xffb3e6][i] });
+  }
+
+  /** Cahaya tepi di pohon dan gunung: digambar ulang saat siang/malam berganti. */
+  private drawRim(): void {
+    const { color, alpha } = rimColor(this.night);
+    const hills = this.hillRimGfx;
+    hills.clear();
+    ridgeRim(hills, [0, 330, 260, 240, 520, 310, 820, 220, 1120, 300, 1460, 230, 1800, 300, 2100, 250, 2400, 320], color, alpha);
+    ridgeRim(hills, [0, 370, 380, 310, 700, 370, 1000, 300, 1400, 380, 1800, 320, 2200, 370, 2400, 340], color, alpha * 0.7);
+    const g = this.rimGfx;
+    g.clear();
+    for (const c of this.canopies) canopyRim(g, c.x, c.y, c.r, color, alpha);
   }
 
   private addLabel(text: string, x: number, y: number, size: number, fill: number): void {
@@ -351,6 +373,8 @@ export class HomeScene {
     }
     this.warp.update(this.time, HOME_WARP);
     for (const gi of this.windowGi) gi.alpha = this.night ? 0.28 : 0.12;
+    // Cahaya tepi berkedip pelan (bulan) atau stabil (matahari).
+    this.rimGfx.alpha = this.night ? 0.8 + 0.2 * Math.sin(this.time * 1.5) : 1;
     this.layout();
     this.drawActors();
     this.drawDynamic();

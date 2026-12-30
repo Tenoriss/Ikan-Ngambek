@@ -33,6 +33,7 @@ Tidur dan langit malam (revisi lanjutan):
 - Hasil (stamina dan waktu) ditulis ke state hanya saat bangun (`finishSleep`). Logika murni di `src/game/state/sleep.ts` (+ `sleep.test.ts`).
 - Reload di tengah tidur membatalkan tidur tanpa menambah stamina. Ini sengaja: tidak ada celah pemulihan.
 - Displacement air empang: `src/game/render/waterDisplacement.ts`. Peta offset procedural (value noise periodik 512 px, tanpa aset), digeser pelan tiap frame, dengan `DisplacementFilter` PixiJS 8 pada lapisan garis air (`PondScene.water`). Kekuatan 9 dengan ayunan kecil. Dimatikan jika pengguna memilih reduced motion. Air dan ikan di empang tetap kuat; UI React tidak terdistorsi.
+- Cahaya tepi siang-malam di pohon dan gunung: sisi kanan atas (arah matahari atau bulan) diberi garis cahaya. Siang: hangat (0xfff3c4). Malam: dingin (0xbcd4ff) dan berkedip pelan. Digambar ulang saat waktu berganti (`drawRim`). Layer gunung di bawah bangunan agar tidak melintasi rumah (`hillRimGfx`, `buildingGfx`).
 - Tekstur alam (`src/game/render/surfaceDetail.ts`): bintik daun di kanopi pohon dan semak, guratan kulit kayu di batang, helai rumput di padang dan tepi bank, serta guratan dan sisi terang-gelap di punggung gunung. Digambar sekali saat scene dibangun (statis), jadi tidak menambah biaya per frame.
 - Paket efek permukaan 2D (`src/game/render/surfaceFx.ts`). Semua tekstur dibuat sekali (canvas) dan dipakai ulang oleh sprite:
   - **Procedural noise:** value noise periodik (`valueNoise`), dasar caustics.
@@ -97,7 +98,7 @@ Admin Mode (sesi ini, belum di-commit pada saat catatan ini ditulis):
 - Ikan malam "Unknown" hanya diverifikasi di tampilan panel tarik, belum pada saat gigitan nyata.
 - Stamina di HUD bisa tampak tidak berubah selama beberapa detik pertama karena sinkronisasi 0,5 detik.
 - Dua filter displacement layar penuh di empang bertentangan dengan tujuan ringan. Jika performa di HP buruk, filter scene empang (`sceneWarp`) dimatikan lebih dulu.
-- Tekstur alam dibuat dari detail vektor statis (bukan gambar). Gunung dan rumput tidak berubah warna terhadap cahaya.
+- Tekstur alam dibuat dari detail vektor statis (bukan gambar). Rumput dan bintik daun tidak berubah terhadap siang-malam; hanya cahaya tepi yang bereaksi.
 - Tidak ada PBR, GI, atau fresnel fisik. Semua pendekatan 2D untuk kesan visualnya saja.
 - Uji FPS di headless (software GL) menunjukkan sekitar 3 FPS, baik sebelum maupun sesudah paket ini (baseline 3,5). Angka ini tidak mewakili HP. Pengukuran di perangkat sungguhan belum dilakukan.
 - Di headless, klik Playwright pada tombol Pulang timeout karena frame sangat lambat; klik lewat JavaScript berhasil. Ini masalah lingkungan uji, bukan bug UI.
