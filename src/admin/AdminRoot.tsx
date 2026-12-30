@@ -68,7 +68,7 @@ function AdminLogin({ onDone }: { onDone: () => void }) {
   return (
     <div className="admin-boot">
       <form className="admin-login" onSubmit={submit}>
-        <h1>Ikan Ngambek · Admin</h1>
+        <h1>fishingKampung · Admin</h1>
         <p className="admin-muted">Masuk dengan akun yang sudah diberi role ADMIN.</p>
         <label>Nama pemancing<input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required /></label>
         <label>Kata sandi<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required /></label>

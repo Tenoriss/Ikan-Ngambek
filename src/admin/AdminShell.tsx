@@ -62,7 +62,7 @@ export function AdminShell({ account, onLogout, routes }: { account: AccountView
           <div className="brand">
             <span className="brand-mark">🐟</span>
             <div>
-              <strong>Ikan Ngambek</strong>
+              <strong>fishingKampung</strong>
               <span>Admin Console</span>
             </div>
           </div>

@@ -14,7 +14,7 @@ async function main(): Promise<void> {
     void app.handle(req, res);
   });
   server.listen(config.port, '0.0.0.0', () => {
-    console.log(`[server] Ikan Ngambek API berjalan di port ${config.port} (db: ${config.databasePath})`);
+    console.log(`[server] fishingKampung API berjalan di port ${config.port} (db: ${config.databasePath})`);
   });
   const shutdown = async () => {
     server.close();

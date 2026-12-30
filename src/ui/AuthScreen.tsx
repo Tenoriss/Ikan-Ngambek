@@ -41,7 +41,7 @@ export function AuthScreen({ onAuthenticated, registrationOpen = true, notice }:
     <main className="login">
       <div className="login-card">
         <Mascot size={150} />
-        <h1 className="logo">IKAN NGAMBEK</h1>
+        <h1 className="logo">fishingKampung</h1>
         <p className="tagline">"Santai mancingnya, ngambek ikannya!"</p>
         {notice && <p className="field-error" role="status">{notice}</p>}
         <div className="auth-tabs" role="tablist">

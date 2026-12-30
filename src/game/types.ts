@@ -1,4 +1,4 @@
-// Shared domain types for Ikan Ngambek. Pure data, no rendering or I/O.
+// Shared domain types for fishingKampung. Pure data, no rendering or I/O.
 
 export type RarityId = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythical';
 

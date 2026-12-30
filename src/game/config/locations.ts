@@ -95,7 +95,7 @@ export const LOCATIONS: Record<LocationId, LocationConfig> = {
     id: 'laut',
     name: 'Laut',
     tagline: 'Ombak besar, rarity tinggi.',
-    description: 'Pantai dengan ombak yang menerjang dermaga. Ikan laut berukuran besar dan variasi kelangkaannya paling tinggi di seluruh dunia Ikan Ngambek.',
+    description: 'Pantai dengan ombak yang menerjang dermaga. Ikan laut berukuran besar dan variasi kelangkaannya paling tinggi di seluruh dunia fishingKampung.',
     characteristics: ['Ombak', 'Air asin', 'Pantai dan dermaga'],
     difficulty: 5,
     facilities: [

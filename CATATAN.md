@@ -1,4 +1,4 @@
-# CATATAN PENGEMBANGAN — IKAN NGAMBEK
+# CATATAN PENGEMBANGAN — fishingKampung
 
 Catatan utama pengembangan. Diperbarui setiap menyelesaikan bagian penting.
 
@@ -119,6 +119,11 @@ Admin Mode (sesi ini, belum di-commit pada saat catatan ini ditulis):
 - Scene rumah dan scene memancing dimount ulang saat berpindah mode (sengaja, agar resource Pixi dilepas).
 
 ## Technical Decisions
+
+**Nama game: fishingKampung**
+- Nama tampilan (judul, logo, README, admin, pesan server, package `fishingkampung`) diganti dari "Ikan Ngambek" ke "fishingKampung".
+- Kunci penyimpanan `ikan-ngambek:save:v1` dan `ikan-ngambek:audio:v1` SENGAJA tidak diganti: mengubahnya membuat progres dan pengaturan pemain yang ada hilang. Kalau mau diganti, perlu migrasi kunci.
+- Nama repositori GitHub dan nama branch tidak diubah.
 
 **Dunia & game (revisi hub-and-spoke)**
 - Rumah sebagai hub, setiap lokasi memancing adalah scene terpisah. Ojek Pancing adalah satu-satunya penghubung.

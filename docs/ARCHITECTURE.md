@@ -1,6 +1,6 @@
 # Arsitektur
 
-Dokumen ini menjelaskan pembagian modul Ikan Ngambek dan alasan teknisnya. Ringkasan keputusan ada di `CATATAN.md` bagian *Technical Decisions*.
+Dokumen ini menjelaskan pembagian modul fishingKampung dan alasan teknisnya. Ringkasan keputusan ada di `CATATAN.md` bagian *Technical Decisions*.
 
 ## Prinsip
 

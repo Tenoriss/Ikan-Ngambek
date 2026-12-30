@@ -1,4 +1,6 @@
-# Ikan Ngambek
+# fishingKampung
+
+> Nama game: **fishingKampung**. Repositori GitHub masih `Ikan-Ngambek`. Kunci penyimpanan lokal lama tetap, agar progres pemain tidak hilang.
 
 > *"Santai mancingnya, ngambek ikannya!"*
 

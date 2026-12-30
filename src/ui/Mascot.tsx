@@ -1,4 +1,4 @@
-/** The Ikan Ngambek mascot: a grumpy orange fish. Inline SVG so it works offline. */
+/** The fishingKampung mascot: a grumpy orange fish. Inline SVG so it works offline. */
 export function Mascot({ size = 120, mood = 'ngambek' }: { size?: number; mood?: 'ngambek' | 'happy' }) {
   return (
     <svg width={size} height={size * 0.7} viewBox="0 0 200 140" aria-hidden="true" className="mascot">
