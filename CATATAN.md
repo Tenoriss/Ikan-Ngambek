@@ -120,6 +120,20 @@ Admin Mode (sesi ini, belum di-commit pada saat catatan ini ditulis):
 
 ## Technical Decisions
 
+**Transformasi FishingKampung (brief visual & atmosfer): progres**
+
+Sudah ada sebelumnya: tekstur alam, air berdistorsi, roughness, SSS, caustics, fresnel, bayangan, rim cahaya siang-malam, god rays, asap cerobong, kupu-kupu dan awan bergerak di rumah, tema per lokasi (`themes.ts`).
+
+Ditambahkan:
+- **Burung melintas** di langit rumah (`HomeScene.ts`, layer `birds`): dua burung dua-garis, terbang berulang dengan periode 22 dan 31 detik. Tidak tampil saat malam. Ringan: satu Graphics yang digambar ulang per frame.
+
+Belum selesai (jangan diklaim selesai):
+- Ilustrasi unik untuk setiap dari enam lokasi (saat ini hanya tema warna dan dekorasi). Perlu aset baru per lokasi.
+- Animasi karakter (idle, jalan, memancing, reel-in, menang) di atas sprite yang ada.
+- UI cozy menyeluruh untuk inventaris, toko, turnamen, profil, pengaturan.
+- Struktur audio sesuai brief (ambience, UI, memancing, tangkapan, lokasi). Saat ini `public/audio/music` dan `sfx`. File audio dari pemilik belum ada.
+- Pemancing bersama, daftar tangkapan pemain lain, dan turnamen perlu verifikasi terhadap backend yang sudah ada.
+
 **Halaman landing (publik, sebelum login)**
 - Komponen: `src/ui/LandingPage.tsx`, dipasang di `App.tsx` sebelum form login. Pengunjung tidak perlu akun untuk melihatnya.
 - Hero: `public/assets/landing/hero.png` (ilustrasi asli: pemancing di dermaga, maskot ikan cemberut, ikan melompat, rumah kampung, perahu). Teks dan tombol di kartu krem: kiri atas di desktop, bawah di HP, supaya gambar tetap terlihat.

@@ -97,6 +97,8 @@ export class HomeScene {
   private readonly motor = new Graphics();
   private readonly dyn = new Graphics();
   private readonly clouds = new Graphics();
+  /** Dua burung kecil yang sesekali melintas di langit (ambient, tanpa memengaruhi gameplay). */
+  private readonly birds = new Graphics();
   private readonly stars = new Graphics();
   /** Distorsi lembut seluruh scene (fatamorgana panas dan riak). */
   private readonly warp = new WaterDisplacement(HOME_WARP);
@@ -174,7 +176,7 @@ export class HomeScene {
     this.npcShop.addChild(this.npcShopBody, this.npcShopRod);
     this.npcOjek.addChild(this.npcOjekBody, this.npcOjekRod);
     this.world.addChild(this.staticGfx, this.vegetation, this.hillRimGfx, this.rimGfx, this.buildingGfx, this.homeFx, this.labels, this.motor, this.npcShop, this.npcOjek, this.dyn, this.player);
-    app.stage.addChild(this.sky, this.stars, this.clouds, this.world, this.rays.g, this.nightGfx, this.grade);
+    app.stage.addChild(this.sky, this.stars, this.clouds, this.birds, this.world, this.rays.g, this.nightGfx, this.grade);
 
     this.warp.attach(app.stage);
     this.rough.attach(app.stage);
@@ -493,6 +495,23 @@ export class HomeScene {
       this.clouds.circle(cx, cy, 26).fill({ color: 0xffffff, alpha: 0.85 });
       this.clouds.circle(cx + 26, cy + 6, 20).fill({ color: 0xffffff, alpha: 0.85 });
       this.clouds.circle(cx - 24, cy + 8, 18).fill({ color: 0xffffff, alpha: 0.85 });
+    }
+    // Burung melintas: tiap burung terbang sekitar 22 detik lalu muncul lagi, dengan jeda berbeda.
+    this.birds.clear();
+    if (!this.night) {
+      for (let i = 0; i < 2; i++) {
+        const period = 22 + i * 9;
+        const phase = ((this.time + i * 11) % period) / period;
+        if (phase > 0.9) continue;
+        const bx = -40 + phase * (this.w + 80);
+        const by = this.h * (0.16 + i * 0.07) + Math.sin(this.time * 2 + i) * 4;
+        const wing = Math.sin(this.time * 9 + i) * 3;
+        this.birds
+          .moveTo(bx - 7, by + wing)
+          .quadraticCurveTo(bx - 3, by - 4, bx, by)
+          .quadraticCurveTo(bx + 3, by - 4, bx + 7, by + wing)
+          .stroke({ width: 1.6, color: 0x3a4a55, alpha: 0.85 });
+      }
     }
   }
 }
