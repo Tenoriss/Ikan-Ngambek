@@ -120,6 +120,15 @@ Admin Mode (sesi ini, belum di-commit pada saat catatan ini ditulis):
 
 ## Technical Decisions
 
+**Halaman landing (publik, sebelum login)**
+- Komponen: `src/ui/LandingPage.tsx`, dipasang di `App.tsx` sebelum form login. Pengunjung tidak perlu akun untuk melihatnya.
+- Hero: `public/assets/landing/hero.png` (ilustrasi asli: pemancing di dermaga, maskot ikan cemberut, ikan melompat, rumah kampung, perahu). Teks dan tombol di kartu krem: kiri atas di desktop, bawah di HP, supaya gambar tetap terlihat.
+- Fitur: 5 thumbnail di `public/assets/landing/feature-*.png`, kartu dengan hover naik ringan.
+- "MULAI BERMAIN" membuka form login (`AuthScreen`, tombol Kembali). "JELAJAHI GAME" menggulir ke bagian fitur.
+- Nama tampilan tetap **fishingKampung** (sesuai aturan nama game). Tagline dan deskripsi memakai teks dari brief.
+- Login memakai username dan kata sandi yang sudah ada di server. Belum ada login PIN; itu perlu perubahan server dan belum dibuat.
+- Aset dibuat dengan generate_image, gaya cat air kartun yang sama dengan latar layar depan.
+
 **Alur masuk (layar depan)**
 - Buka game → layar depan (`TitleScreen`): logo, ilustrasi kampung dan empang (SVG inline), tiga langkah cara main, dan tombol **Mulai Main**. Login/daftar muncul setelah Mulai (`AuthScreen`, tombol ← Kembali).
 - Jika ada pesan (mis. sesi habis), langsung ke login agar pesan tidak hilang.
