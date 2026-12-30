@@ -270,3 +270,14 @@ Tes balance (sebelum revisi): 300 seed, bot pegang-tegangan, joran Bambu Sederha
 - Ikan turnamen tidak bisa dijual: `sellFish` melewatinya, dan checkbox di tas dinonaktifkan. Ikan biasa dalam pilihan yang sama tetap terjual.
 - Pencarian nama memakai `findAnySpecies` (katalog biasa dulu, lalu ikan turnamen).
 - Batasan: penentuan gigitan masih di klien (sama seperti telemetri); server belum memutuskan ikan. Titik tebar tersimpan dan tampil di daftar, tetapi belum dirender di peta. Tebaran langka diambil dari pool, bukan dari titik di peta.
+
+### Deploy Vercel (status: frontend live, API belum terverifikasi)
+- Project Vercel: `fishingkampung` (nama harus huruf kecil; FishingKampung ditulis lowercase). Terhubung ke repo `Tenoriss/Ikan-Ngambek`. Deploy production dari branch `arena/be999a90-ikan-ngambek` (commit `845c145`), URL `https://fishingkampung.vercel.app`.
+- Database: proyek Supabase `fishingkampung` (ref `hknsqifluyatoudnuoji`, region Singapura, plan free). Koneksi lewat pooler `aws-0-ap-southeast-1.pooler.supabase.com:5432`, driver `pg`. Skema dibuat otomatis saat fungsi pertama dipanggil.
+- Env Vercel: `DATABASE_URL` (sensitive), `COOKIE_SECURE=1`.
+- Fungsi serverless: `api/[...path].ts` melayani seluruh `/api/*`. Frontend statis dari `dist/`. Rewrite SPA di `vercel.json`.
+- Lokal tetap PGlite (`.data/pgdata`) jika `DATABASE_URL` tidak diatur.
+- Proyek Supabase lama `tententimur@gmail.com's Project` (ref `jwwxbxhssvmtnuwvtfat`) dijeda atas izin pengguna untuk memberi ruang proyek free. Pulihkan dari dashboard Supabase bila dibutuhkan.
+- Belum terverifikasi: panggilan API dari perangkat (fetch dari sandbox gagal). Cek log fungsi di dashboard Vercel saat pertama dipakai.
+- Keamanan: password DB sempat tercantum di riwayat percakapan. Ganti password di Supabase dan perbarui `DATABASE_URL` di Vercel.
+- Admin: daftar akun lewat aplikasi, lalu jadikan ADMIN lewat SQL (`UPDATE accounts SET role='ADMIN' WHERE username=...`) atau `npm run admin:promote` dengan `DATABASE_URL`.
